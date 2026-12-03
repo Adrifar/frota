@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frota Periódica · Batalha naval na tabela periódica</title>
+<meta name="description" content="Batalha naval na tabela periódica para o ENEM: afunde a frota inimiga respondendo química. Contra o computador, online ou em sala de aula.">
+<meta name="theme-color" content="#071B33">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Frota Periódica">
+<meta property="og:description" content="Batalha naval na tabela periódica. Aprenda química para o ENEM afundando navios.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+
+<!-- ============ INÍCIO ============ -->
+<section id="tInicio" class="tela ativa">
+  <div class="inicio">
+    <img class="logo-img" id="logoImg" src="/logo-frota-azul.png" alt="Frota Periódica" width="240" height="240">
+    <h1 class="sr">Frota Periódica</h1>
+    <p class="sub">Batalha naval na tabela periódica. Mire nos elementos, responda química e afunde a frota inimiga.</p>
+
+    <div class="caixa">
+      <label for="nome">Seu nome</label>
+      <input id="nome" maxlength="18" placeholder="Como quer ser chamado?" autocomplete="nickname">
+      <label class="chave"><input type="checkbox" id="estudo" checked><span><b>Modo Estudo</b>: a tabela fica "muda" e cada tiro exige uma pergunta de química no estilo ENEM.</span></label>
+      <div class="opcoes" id="nivel"><button data-n="facil">Fácil</button><button data-n="normal" class="sel">Normal</button></div>
+      <button class="btn btn-p" id="bBot">🎯 Jogar contra o computador</button>
+      <button class="btn btn-s" id="bSalaAula">🏫 Modo sala de aula</button>
+      <h3>Online com um amigo</h3>
+      <button class="btn btn-s" id="bCriar">Criar sala</button>
+      <div class="linha"><input id="codigo" inputmode="numeric" maxlength="4" placeholder="Código da sala"><button class="btn btn-s" id="bEntrar">Entrar</button></div>
+    </div>
+    <button class="link" id="bComo">Como jogar</button>
+    <a class="assina" href="https://mindspyre.com" target="_blank" rel="noopener">Mindspyre · Mind Apps</a>
+  </div>
+</section>
+
+<!-- ============ ESPERA (online) ============ -->
+<section id="tEspera" class="tela">
+  <div class="inicio">
+    <h2 class="titulo2">Sala criada</h2>
+    <p class="sub">Passe este código para o seu adversário:</p>
+    <div class="codigo-grande" id="codGrande">----</div>
+    <button class="btn btn-s" id="bCopiar">Copiar convite</button>
+    <p class="sub" id="esperaTxt">Esperando o adversário entrar…</p>
+    <button class="link" id="bSairEspera">Cancelar</button>
+  </div>
+</section>
+
+<!-- ============ POSICIONAR FROTA ============ -->
+<section id="tFrota" class="tela">
+  <div class="topo"><button class="ico" id="bVoltarFrota" aria-label="Voltar">‹</button><b>Posicione sua frota</b><button class="ico mudo" aria-label="Som">🔊</button></div>
+  <div class="painel">
+    <div class="navios" id="listaNavios"></div>
+    <div class="linha-btn">
+      <button class="btn btn-s pq" id="bGirar">↻ <span id="oriTxt">Horizontal</span></button>
+      <button class="btn btn-s pq" id="bAleat">🎲 Aleatório</button>
+      <button class="btn btn-s pq" id="bLimpar">Limpar</button>
+    </div>
+    <p class="dica" id="dicaFrota">Escolha um navio e toque numa casa da tabela. Navios ficam na horizontal (no mesmo período) ou na vertical (no mesmo grupo).</p>
+    <div class="tab-wrap"><div class="tabela" id="tabFrota"></div></div>
+    <button class="btn btn-p largo" id="bPronto" disabled>Pronto para a batalha ⚓</button>
+    <p class="sub" id="frotaEspera" hidden>Esperando o adversário posicionar a frota…</p>
+  </div>
+</section>
+
+<!-- ============ JOGO ============ -->
+<section id="tJogo" class="tela">
+  <div class="topo"><button class="ico" id="bSairJogo" aria-label="Sair">✕</button><b id="vezTxt">Sua vez</b><button class="ico mudo" aria-label="Som">🔊</button></div>
+  <div class="jogo">
+    <div class="placar" id="placar"></div>
+    <div class="area-inimiga">
+      <div class="rotulo"><span id="rotInimigo">Mar inimigo</span><button class="btn-radar" id="bRadar">📡 Radar <b id="radarN">3</b></button></div>
+      <div class="tab-wrap"><div class="tabela" id="tabInimiga"></div></div>
+      <div class="legenda"><span><i class="lg-agua"></i>água</span><span><i class="lg-fogo"></i>acerto</span><span><i class="lg-afund"></i>afundado</span><span id="legRadar"><i class="lg-radar"></i>radar</span></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="area-minha" id="areaMinha">
+      <div class="rotulo"><span>Sua frota</span><span id="minhaVida"></span></div>
+      <div class="tab-wrap"><div class="tabela mini" id="tabMinha"></div></div>
+    </div>
+    <div class="area-times" id="areaTimes" hidden></div>
+  </div>
+</section>
+
+<!-- ============ SALA DE AULA: configurar ============ -->
+<section id="tAula" class="tela">
+  <div class="topo"><button class="ico" id="bVoltarAula" aria-label="Voltar">‹</button><b>Modo sala de aula</b><span class="ico"></span></div>
+  <div class="inicio">
+    <p class="sub">Projete na TV ou no quadro. As equipes se revezam contra a frota escondida do computador. Toda mira traz uma pergunta: acertou a pergunta e o navio, joga de novo.</p>
+    <div class="caixa">
+      <label>Equipes</label>
+      <div id="times"></div>
+      <div class="linha-btn"><button class="btn btn-s pq" id="bMaisTime">+ Equipe</button><button class="btn btn-s pq" id="bMenosTime">− Equipe</button></div>
+      <label class="chave"><input type="checkbox" id="aulaMuda" checked><span>Tabela muda (sem símbolos até o tiro)</span></label>
+      <button class="btn btn-p" id="bComecarAula">Começar a batalha</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODAIS ============ -->
+<div class="modal" id="mMira" hidden><div class="cx">
+  <div class="mira-pos" id="miraPos"></div>
+  <div class="mira-el" id="miraEl"></div>
+  <div class="setas"><button data-d="0,-1" aria-label="Acima">▲</button><button data-d="-1,0" aria-label="Esquerda">◀</button><button data-d="1,0" aria-label="Direita">▶</button><button data-d="0,1" aria-label="Abaixo">▼</button></div>
+  <button class="btn btn-p largo" id="bDisparar">💥 Disparar</button>
+  <button class="btn btn-s largo" id="bRadarAqui">📡 Usar radar daqui</button>
+  <button class="link" id="bCancelaMira">Cancelar</button>
+</div></div>
+
+<div class="modal" id="mPerg" hidden><div class="cx">
+  <div class="perg-tag" id="pergTag">Pergunta</div>
+  <p class="perg" id="pergTxt"></p>
+  <div class="alts" id="pergAlts"></div>
+  <p class="expl" id="pergExpl" hidden></p>
+  <button class="btn btn-p largo" id="bPergOk" hidden>Continuar</button>
+</div></div>
+
+<div class="modal" id="mInfo" hidden><div class="cx">
+  <div id="infoCorpo"></div>
+  <button class="btn btn-p largo" id="bInfoOk">Continuar</button>
+</div></div>
+
+<div class="modal" id="mComo" hidden><div class="cx texto">
+  <h2>Como jogar</h2>
+  <p><b>O mar é a tabela periódica.</b> Cada elemento é uma casa: a coluna é o <b>grupo</b> (família) e a linha é o <b>período</b> (número de camadas). Lantanídeos e actinídeos ficam no grupo 3.</p>
+  <p><b>Sua frota:</b> Porta-aviões (5), Encouraçado (4), Submarino (3), Fragata (3) e Lancha (2). Na horizontal o navio fica num mesmo período; na vertical, num mesmo grupo.</p>
+  <p><b>Na sua vez</b>, toque num elemento do mar inimigo, ajuste com as setas e dispare. Acertou um navio? <b>Joga de novo.</b> Caiu na água? Passa a vez.</p>
+  <p><b>Modo Estudo:</b> antes de cada tiro vem uma pergunta sobre o elemento mirado (símbolo, família, camadas, valência, distribuição eletrônica, eletronegatividade, estado físico, química do cotidiano). Errou? Perde o tiro.</p>
+  <p><b>Radar (3 por partida):</b> escolha um elemento e o radar diz onde está o navio mais próximo usando as <b>propriedades periódicas</b>: mais ou menos camadas, mais à direita (maior eletronegatividade) ou à esquerda (maior raio). Usar o radar não gasta a vez.</p>
+  <p><b>Navio afundado</b> mostra o que as casas dele têm em comum: mesmo período ou mesma família.</p>
+  <button class="btn btn-p largo" data-fecha>Entendi</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/elementos.js"></script>
+<script src="/motor.js"></script>
+<script src="/som.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
