@@ -29,13 +29,14 @@
       <label for="nome">Seu nome</label>
       <input id="nome" maxlength="18" placeholder="Como quer ser chamado?" autocomplete="nickname">
       <label class="chave"><input type="checkbox" id="estudo" checked><span><b>Modo Estudo</b>: a tabela fica "muda" e cada tiro exige uma pergunta de química no estilo ENEM.</span></label>
-      <div class="opcoes" id="nivel"><button data-n="facil">Fácil</button><button data-n="normal" class="sel">Normal</button></div>
+      <div class="opcoes" id="nivel"><button data-n="facil">Fácil</button><button data-n="normal" class="sel">Normal</button><button data-n="dificil">Difícil</button></div>
       <button class="btn btn-p" id="bBot">🎯 Jogar contra o computador</button>
       <button class="btn btn-s" id="bSalaAula">🏫 Modo sala de aula</button>
       <h3>Online com um amigo</h3>
       <button class="btn btn-s" id="bCriar">Criar sala</button>
       <div class="linha"><input id="codigo" inputmode="numeric" maxlength="4" placeholder="Código da sala"><button class="btn btn-s" id="bEntrar">Entrar</button></div>
     </div>
+    <button class="btn btn-s largo" id="bExplorar" style="max-width:440px">🔬 Explorar a tabela periódica</button>
     <button class="link" id="bComo">Como jogar</button>
     <a class="assina" href="https://mindspyre.com" target="_blank" rel="noopener">Mindspyre · Mind Apps</a>
   </div>
@@ -63,10 +64,23 @@
       <button class="btn btn-s pq" id="bAleat">🎲 Aleatório</button>
       <button class="btn btn-s pq" id="bLimpar">Limpar</button>
     </div>
-    <p class="dica" id="dicaFrota">Escolha um navio e toque numa casa da tabela. Navios ficam na horizontal (no mesmo período) ou na vertical (no mesmo grupo).</p>
+    <p class="dica" id="dicaFrota"></p>
+    <div class="destaque" id="destFrota"></div>
     <div class="tab-wrap"><div class="tabela" id="tabFrota"></div></div>
+    <div class="leg-cat" id="legFrota"></div>
     <button class="btn btn-p largo" id="bPronto" disabled>Pronto para a batalha ⚓</button>
     <p class="sub" id="frotaEspera" hidden>Esperando o adversário posicionar a frota…</p>
+  </div>
+</section>
+
+<!-- ============ EXPLORAR ============ -->
+<section id="tTabela" class="tela">
+  <div class="topo"><button class="ico" id="bVoltarTabela" aria-label="Voltar">‹</button><b>Tabela periódica</b><span class="ico"></span></div>
+  <div class="painel">
+    <p class="dica">Passe o mouse ou toque num elemento para ver a ficha. Toque numa cor da legenda para destacar a classe.</p>
+    <div class="destaque" id="destTabela"></div>
+    <div class="tab-wrap"><div class="tabela" id="tabTabela"></div></div>
+    <div class="leg-cat" id="legTabela"></div>
   </div>
 </section>
 

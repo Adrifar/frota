@@ -7,6 +7,8 @@
   var esperar = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var KCLASSE = { 'metal alcalino': 'k-alc', 'metal alcalino-terroso': 'k-ter', 'metal de transição': 'k-tra', 'lantanídeo': 'k-lan', 'actinídeo': 'k-act',
     'metal representativo': 'k-rep', 'semimetal': 'k-semi', 'ametal': 'k-ame', 'halogênio': 'k-hal', 'gás nobre': 'k-gas', 'hidrogênio': 'k-h' };
+  var COR_CAT = { 'k-h': '#3B56A6', 'k-alc': '#7B5BA7', 'k-ter': '#F27EB2', 'k-tra': '#F58132', 'k-lan': '#EE3432', 'k-act': '#A62439', 'k-rep': '#3FAEE0', 'k-semi': '#1FA39A', 'k-ame': '#38B66B', 'k-hal': '#23864C', 'k-gas': '#D4BA0E' };
+  var LEG = [['k-h', 'Hidrogênio'], ['k-alc', 'Metais alcalinos'], ['k-ter', 'Alcalinoterrosos'], ['k-tra', 'Transição'], ['k-lan', 'Lantanídeos'], ['k-act', 'Actinídeos'], ['k-rep', 'Outros metais'], ['k-semi', 'Semimetais'], ['k-ame', 'Ametais'], ['k-hal', 'Halogênios'], ['k-gas', 'Gases nobres']];
   var CORES_TIMES = ['#17E9D5', '#FFC93C', '#FF5C6C', '#5BB8FF', '#3DDC97', '#C39BFF'];
   var NOMES_TIMES = ['Equipe Hidrogênio', 'Equipe Carbono', 'Equipe Oxigênio', 'Equipe Ferro', 'Equipe Ouro', 'Equipe Neônio'];
   function virg(n) { return String(n).replace('.', ','); }
@@ -78,6 +80,43 @@
     Object.keys(tirosDele || {}).forEach(function (z) { var c = cont._cel[z]; if (c.classList.contains('navio')) c.classList.add('atingido'); else c.classList.add('agua'); });
   }
   function pulso(cont, z, cls) { var c = cont._cel[z]; if (!c) return; c.classList.remove(cls); void c.offsetWidth; c.classList.add(cls); setTimeout(function () { c.classList.remove(cls); }, 800); }
+
+  // ---------------- destaque e legenda (estudo) ----------------
+  function corDe(e) { return COR_CAT[KCLASSE[e.c]] || '#ddd'; }
+  function destaque(id, z, txtVazio) {
+    var d = $(id); if (!d) return;
+    if (!z) { d.innerHTML = '<div class="dq-vazio">' + (txtVazio || 'Passe o mouse ou toque num elemento para ver os detalhes.') + '</div>'; return; }
+    var e = E[z - 1];
+    d.innerHTML = '<div class="dq-cx" style="background:' + corDe(e) + '"><span class="zz">' + e.z + '</span><span class="mm">' + virg(Math.round(e.m * 100) / 100) + '</span><span class="s">' + e.s + '</span><span class="n">' + e.n + '</span></div>'
+      + '<div class="dq-info"><b>' + e.n + '</b><br>' + e.c + (e.fam ? ' · ' + e.fam : '') + '<br>Grupo ' + e.g + ' · ' + e.p + 'º período · ' + e.est + '<br>' + e.cfg + '</div>';
+  }
+  function legenda(id, tab) {
+    var L = $(id); if (!L) return; var ativa = null;
+    L.innerHTML = LEG.map(function (l) { return '<button data-k="' + l[0] + '"><i style="background:' + COR_CAT[l[0]] + '"></i>' + l[1] + '</button>'; }).join('');
+    L.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        ativa = ativa === b.dataset.k ? null : b.dataset.k;
+        L.querySelectorAll('button').forEach(function (x) { x.classList.toggle('sel', x.dataset.k === ativa); });
+        Object.keys(tab._cel).forEach(function (z) { tab._cel[z].classList.toggle('apagada', !!ativa && !tab._cel[z].classList.contains(ativa)); });
+      };
+    });
+  }
+  function ligarHover(tab, idDest) {
+    var foco = 0;
+    tab.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c && Number(c.dataset.z) !== foco) { foco = Number(c.dataset.z); destaque(idDest, foco); } };
+  }
+  function mostrarFicha(z) {
+    var e = E[z - 1];
+    $('infoCorpo').innerHTML = '<div class="info-top">' + ficha(e).replace('class="ficha"', 'class="ficha" style="background:' + corDe(e) + ';color:#fff;border-color:#fff"') + '<div><div class="info-tit">' + e.n + '</div><div class="info-res" style="color:' + corDe(e) + '">' + e.c + '</div></div></div>' + dadosEl(e);
+    $('bInfoOk').textContent = 'Fechar'; $('bInfoOk').onclick = function () { fechar('mInfo'); $('bInfoOk').textContent = 'Continuar'; };
+    abrir('mInfo');
+  }
+  // tela Explorar
+  function abrirExplorar() {
+    tela('tTabela');
+    var t = $('tabTabela'); montarTabela(t, function (z) { destaque('destTabela', z); som('clique'); mostrarFicha(z); });
+    ligarHover(t, 'destTabela'); legenda('legTabela', t); destaque('destTabela', 0);
+  }
 
   // ---------------- ficha de elemento ----------------
   function ficha(e, oculta) {
@@ -263,7 +302,7 @@
       while (est.vez === 1 && est.vencedor == null) {
         await esperar(900);
         var z = M.jogadaBot(est, 1, cfg.nivel), r;
-        if (cfg.estudo && Math.random() > (cfg.nivel === 'facil' ? 0.6 : 0.78)) {
+        if (cfg.estudo && Math.random() > ({ facil: 0.6, normal: 0.78, dificil: 0.92 })[cfg.nivel]) {
           r = M.agir(est, 1, { tipo: 'erroQuiz', z: z }); V = M.visao(est, 0);
           msg('🤖 O computador errou a pergunta sobre o ' + E[z - 1].n + ' e perdeu o tiro.'); som('erro'); atualizar(); break;
         }
@@ -339,51 +378,90 @@
   function confirmarSaida() { return (V && V.vencedor != null) || (aula && aula.vencedor != null) || window.confirm('Sair da partida?'); }
 
   // ================= POSICIONAR FROTA =================
-  var frota = {}, navSel = null, ori = 'h', aoPronto = null;
+  // nada vem pré-selecionado: tocar num elemento sem navio escolhido mostra a ficha (estudo);
+  // escolha um navio na lista e toque na tabela para colocá-lo; o navio colocado continua selecionado,
+  // então "Girar" vira ele no lugar e um novo toque o muda de lugar.
+  var frota = {}, navSel = null, ori = 'h', aoPronto = null, oriNav = {};
   function abrirFrota(cb) {
     aoPronto = cb || aoPronto || function (f) { iniciarBot(f); };
-    frota = {}; navSel = M.FROTA[0].id; ori = 'h';
+    frota = {}; oriNav = {}; navSel = null; ori = 'h';
     fechar('mInfo'); fechar('mPerg'); fechar('mMira'); $('bInfoOk').textContent = 'Continuar';
     tela('tFrota');
     $('frotaEspera').hidden = true; $('bPronto').hidden = false;
-    montarTabela($('tabFrota'), tocarFrota);
     var t = $('tabFrota');
-    t.onmousemove = function (ev) { var c = ev.target.closest('.cel'); previa(c ? Number(c.dataset.z) : 0); };
+    montarTabela(t, tocarFrota);
+    legenda('legFrota', t);
+    t.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c) { var z = Number(c.dataset.z); destaque('destFrota', z); previa(z); } };
     t.onmouseleave = function () { previa(0); };
+    destaque('destFrota', 0, 'Toque num elemento para estudar, ou escolha um navio acima para posicioná-lo.');
     desenharFrota();
   }
-  function casasDe(z, tam) { var c = M.POR_Z[z]; return M.casas(c.x, c.y, tam, ori); }
+  function tamDe(id) { return M.FROTA.find(function (x) { return x.id === id; }).tam; }
   function ocupadas(exceto) { var o = {}; Object.keys(frota).forEach(function (id) { if (id !== exceto) frota[id].forEach(function (z) { o[z] = id; }); }); return o; }
   function previa(z) {
     var t = $('tabFrota'); Object.keys(t._cel).forEach(function (k) { t._cel[k].classList.remove('prev-ok', 'prev-no'); });
     if (!z || !navSel) return;
-    var f = M.FROTA.find(function (x) { return x.id === navSel; }), zs = casasDe(z, f.tam), ok = M.podeColocar(ocupadas(navSel), zs);
+    var c = M.POR_Z[z], zs = M.casas(c.x, c.y, tamDe(navSel), ori), ok = M.podeColocar(ocupadas(navSel), zs);
     (zs || [z]).forEach(function (k) { if (t._cel[k]) t._cel[k].classList.add(ok ? 'prev-ok' : 'prev-no'); });
+  }
+  function colocar(id, z0, o) {
+    var c = M.POR_Z[z0], zs = M.casas(c.x, c.y, tamDe(id), o);
+    if (!M.podeColocar(ocupadas(id), zs)) return false;
+    frota[id] = zs; oriNav[id] = o; return true;
   }
   function tocarFrota(z) {
     var o = ocupadas();
-    if (o[z] && (!navSel || o[z] !== navSel)) { delete frota[o[z]]; navSel = o[z]; som('clique'); desenharFrota(); return; }
-    if (!navSel) return;
-    var f = M.FROTA.find(function (x) { return x.id === navSel; }), zs = casasDe(z, f.tam);
-    if (!M.podeColocar(ocupadas(navSel), zs)) { som('erro'); toast(zs ? 'Já tem navio aí.' : 'Não cabe aqui: o navio precisa de ' + f.tam + ' casas seguidas na tabela.'); return; }
-    frota[navSel] = zs; som('clique');
-    var prox = M.FROTA.find(function (x) { return !frota[x.id]; }); navSel = prox ? prox.id : null;
-    desenharFrota();
+    destaque('destFrota', z);
+    if (o[z] && o[z] !== navSel) { navSel = o[z]; ori = oriNav[navSel] || 'h'; som('clique'); desenharFrota(); return; }   // seleciona navio já posto
+    if (!navSel) { som('clique'); mostrarFicha(z); return; }                                                                // modo estudo
+    if (!colocar(navSel, z, ori)) {
+      som('erro'); var cz = M.POR_Z[z];
+      toast(M.casas(cz.x, cz.y, tamDe(navSel), ori) ? 'Já tem navio aí.' : 'Não cabe aqui na ' + (ori === 'h' ? 'horizontal' : 'vertical') + ': precisa de ' + tamDe(navSel) + ' casas seguidas.');
+      return;
+    }
+    som('clique'); desenharFrota();
   }
   function desenharFrota() {
     $('listaNavios').innerHTML = M.FROTA.map(function (f) {
       return '<button class="nv' + (navSel === f.id ? ' sel' : '') + (frota[f.id] ? ' feito' : '') + '" data-id="' + f.id + '"><i style="--t:' + f.tam + '"></i>' + f.nome + ' (' + f.tam + ')</button>';
     }).join('');
-    $('listaNavios').querySelectorAll('.nv').forEach(function (b) { b.onclick = function () { navSel = b.dataset.id; delete frota[navSel]; desenharFrota(); }; });
+    $('listaNavios').querySelectorAll('.nv').forEach(function (b) {
+      b.onclick = function () { navSel = navSel === b.dataset.id ? null : b.dataset.id; if (navSel && oriNav[navSel]) ori = oriNav[navSel]; som('clique'); desenharFrota(); };
+    });
     var t = $('tabFrota'); limparEstados(t);
-    Object.keys(frota).forEach(function (id) { frota[id].forEach(function (z) { t._cel[z].classList.add('navio'); }); });
+    t.classList.toggle('com-frota', Object.keys(frota).length > 0 || !!navSel);
+    Object.keys(frota).forEach(function (id) { frota[id].forEach(function (z) { t._cel[z].classList.add('navio'); if (id === navSel) t._cel[z].classList.add('nsel'); }); });
     $('oriTxt').textContent = ori === 'h' ? 'Horizontal' : 'Vertical';
+    $('bGirar').disabled = !navSel;
+    var n = navSel && M.FROTA.find(function (x) { return x.id === navSel; });
+    $('dicaFrota').innerHTML = !navSel
+      ? (Object.keys(frota).length === M.FROTA.length ? 'Frota completa! Toque num navio para ajustá-lo ou em <b>Pronto</b>.' : '<b>Escolha um navio</b> acima para posicioná-lo. Sem navio escolhido, tocar num elemento abre a ficha dele.')
+      : frota[navSel] ? '<b>' + n.nome + '</b> selecionado: toque em outra casa para mudá-lo de lugar ou em <b>Girar</b> para virá-lo. Toque no nome de novo para soltar.'
+      : 'Toque na tabela para colocar o <b>' + n.nome + '</b> (' + n.tam + ' casas, ' + (ori === 'h' ? 'horizontal: mesmo período' : 'vertical: mesmo grupo') + ').';
     $('bPronto').disabled = Object.keys(frota).length !== M.FROTA.length;
   }
   function frotaLista() { return M.FROTA.map(function (f) { return { id: f.id, casas: frota[f.id] }; }); }
-  $('bGirar').onclick = function () { ori = ori === 'h' ? 'v' : 'h'; som('clique'); desenharFrota(); };
-  $('bAleat').onclick = function () { var nv = M.frotaAleatoria(); frota = {}; nv.forEach(function (n) { frota[n.id] = n.casas; }); navSel = null; som('embaralhar'); desenharFrota(); };
-  $('bLimpar').onclick = function () { frota = {}; navSel = M.FROTA[0].id; desenharFrota(); };
+  $('bGirar').onclick = function () {
+    if (!navSel) { toast('Escolha um navio primeiro.'); return; }
+    var nova = ori === 'h' ? 'v' : 'h';
+    if (frota[navSel]) {
+      // gira em torno das casas do próprio navio (do centro para as pontas), deslizando se precisar
+      var atuais = frota[navSel], tam = atuais.length, meio = Math.floor(tam / 2);
+      var ordem = atuais.map(function (z, i) { return { z: z, d: Math.abs(i - meio) }; }).sort(function (p, q) { return p.d - q.d; });
+      var ok = ordem.some(function (p) {
+        var c = M.POR_Z[p.z];
+        for (var k = 0; k < tam; k++) {
+          var s = nova === 'v' ? M.zEm(c.x, c.y - k) : M.zEm(c.x - k, c.y);
+          if (s && colocar(navSel, s, nova)) return true;
+        }
+        return false;
+      });
+      if (!ok) { som('erro'); toast('Não dá para girar aqui: na ' + (nova === 'h' ? 'horizontal' : 'vertical') + ' ele sai da tabela ou bate em outro navio. Toque em outra casa.'); ori = nova; desenharFrota(); return; }
+    }
+    ori = nova; som('clique'); desenharFrota();
+  };
+  $('bAleat').onclick = function () { var nv = M.frotaAleatoria(); frota = {}; oriNav = {}; nv.forEach(function (n) { frota[n.id] = n.casas; oriNav[n.id] = n.casas.length > 1 && M.POR_Z[n.casas[1]].y !== M.POR_Z[n.casas[0]].y ? 'v' : 'h'; }); navSel = null; som('embaralhar'); desenharFrota(); };
+  $('bLimpar').onclick = function () { frota = {}; oriNav = {}; navSel = null; desenharFrota(); };
   $('bPronto').onclick = function () { som('alerta'); aoPronto(frotaLista()); };
   $('bVoltarFrota').onclick = function () { if (modo === 'online') { postar({ acao: 'sair' }); pararPoll(); on = null; } modo = null; tela('tInicio'); };
 
@@ -561,6 +639,8 @@
   $('bEntrar').onclick = entrarSala;
   $('codigo').onkeydown = function (e) { if (e.key === 'Enter') entrarSala(); };
   $('bComo').onclick = function () { abrir('mComo'); };
+  $('bExplorar').onclick = abrirExplorar;
+  $('bVoltarTabela').onclick = function () { tela('tInicio'); };
   document.querySelectorAll('[data-fecha]').forEach(function (b) { b.onclick = function () { b.closest('.modal').hidden = true; }; });
   function iconeSom() { document.querySelectorAll('.mudo').forEach(function (b) { b.textContent = window.SOM && SOM.mudo() ? '🔇' : '🔊'; }); }
   document.querySelectorAll('.mudo').forEach(function (b) { b.onclick = function () { som('alternar'); iconeSom(); }; });

@@ -145,6 +145,7 @@
         }
       });
     });
+    if (nivel === 'dificil') return densidade(est, j, op, afund, abertos);
     if (cand.length && (nivel !== 'facil' || Math.random() < 0.6)) {
       var max = Math.max.apply(null, cand.map(function (c) { return c.p; }));
       var top = cand.filter(function (c) { return c.p === max; });
@@ -153,6 +154,30 @@
     var par = livres.filter(function (c) { return (c.x + c.y) % 2 === 0; });
     var pool = nivel === 'facil' || !par.length ? livres : par;
     return pool[rnd(pool.length)].z;
+  }
+
+  // nível difícil: mapa de probabilidade com os navios que ainda restam
+  function densidade(est, j, op, afund, abertos) {
+    var eu = est.jogadores[j], peso = {}, restam = op.navios.filter(function (n) { return eu.afundados.indexOf(n.id) < 0; });
+    var tamanhos = restam.map(function (n) { return n.casas.length; });
+    var temAberto = abertos.length > 0;
+    tamanhos.forEach(function (tam) {
+      CEL.forEach(function (c) {
+        ['h', 'v'].forEach(function (o) {
+          var zs = casas(c.x, c.y, tam, o); if (!zs) return;
+          var bloqueado = zs.some(function (z) { return eu.tiros[z] === 'agua' || afund[z]; }); if (bloqueado) return;
+          var acertos = zs.filter(function (z) { return eu.tiros[z] === 'acerto'; }).length;
+          if (temAberto && !acertos) return;
+          var w = temAberto ? Math.pow(8, acertos) : 1;
+          zs.forEach(function (z) { if (!eu.tiros[z]) peso[z] = (peso[z] || 0) + w; });
+        });
+      });
+    });
+    var zs = Object.keys(peso).map(Number);
+    if (!zs.length) { var livres = CEL.filter(function (c) { return !eu.tiros[c.z]; }); return livres[rnd(livres.length)].z; }
+    var max = Math.max.apply(null, zs.map(function (z) { return peso[z]; }));
+    var top = zs.filter(function (z) { return peso[z] === max; });
+    return top[rnd(top.length)];
   }
 
   // ---------- perguntas no estilo ENEM ----------
