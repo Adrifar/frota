@@ -29,6 +29,7 @@
       <label for="nome">Seu nome</label>
       <input id="nome" maxlength="18" placeholder="Como quer ser chamado?" autocomplete="nickname">
       <label class="chave"><input type="checkbox" id="estudo" checked><span><b>Modo Estudo</b>: a tabela fica "muda" e cada tiro exige uma pergunta de química no estilo ENEM.</span></label>
+      <label class="chave"><input type="checkbox" id="completa" checked><span><b>Tabela completa</b>: inclui as séries dos lantanídeos e actinídeos (partidas mais longas).</span></label>
       <div class="opcoes" id="nivel"><button data-n="facil">Fácil</button><button data-n="normal" class="sel">Normal</button><button data-n="dificil">Difícil</button></div>
       <button class="btn btn-p" id="bBot">🎯 Jogar contra o computador</button>
       <button class="btn btn-s" id="bSalaAula">🏫 Modo sala de aula</button>
@@ -112,6 +113,7 @@
       <label>Equipes</label>
       <div id="times"></div>
       <div class="linha-btn"><button class="btn btn-s pq" id="bMaisTime">+ Equipe</button><button class="btn btn-s pq" id="bMenosTime">− Equipe</button></div>
+      <label class="chave"><input type="checkbox" id="aulaCompleta" checked><span>Tabela completa (com lantanídeos e actinídeos)</span></label>
       <label class="chave"><input type="checkbox" id="aulaMuda" checked><span>Tabela muda (sem símbolos até o tiro)</span></label>
       <button class="btn btn-p" id="bComecarAula">Começar a batalha</button>
     </div>
@@ -143,7 +145,7 @@
 
 <div class="modal" id="mComo" hidden><div class="cx texto">
   <h2>Como jogar</h2>
-  <p><b>O mar é a tabela periódica.</b> Cada elemento é uma casa: a coluna é o <b>grupo</b> (família) e a linha é o <b>período</b> (número de camadas). Lantanídeos e actinídeos ficam no grupo 3.</p>
+  <p><b>O mar é a tabela periódica.</b> Cada elemento é uma casa: a coluna é o <b>grupo</b> (família) e a linha é o <b>período</b> (número de camadas). Com a <b>tabela completa</b>, lantanídeos e actinídeos ficam nas duas fileiras de baixo, onde os navios só entram na horizontal (cada série é de um mesmo período).</p>
   <p><b>Sua frota:</b> Porta-aviões (5), Encouraçado (4), Submarino (3), Fragata (3) e Lancha (2). Na horizontal o navio fica num mesmo período; na vertical, num mesmo grupo.</p>
   <p><b>Na sua vez</b>, toque num elemento do mar inimigo, ajuste com as setas e dispare. Acertou um navio? <b>Joga de novo.</b> Caiu na água? Passa a vez.</p>
   <p><b>Modo Estudo:</b> antes de cada tiro vem uma pergunta sobre o elemento mirado (símbolo, família, camadas, valência, distribuição eletrônica, eletronegatividade, estado físico, química do cotidiano). Errou? Perde o tiro.</p>

@@ -14,7 +14,7 @@
   function virg(n) { return String(n).replace('.', ','); }
 
   // ---------------- estado geral ----------------
-  var cfg = { estudo: true, nivel: 'normal' };
+  var cfg = { estudo: true, nivel: 'normal', completa: true };
   var modo = null;           // 'bot' | 'online' | 'aula'
   var est = null;            // estado local (bot)
   var V = null;              // visão atual do jogador (bot/online)
@@ -35,18 +35,26 @@
   // ---------------- tabela ----------------
   function montarTabela(cont, aoTocar) {
     cont.innerHTML = ''; cont._cel = {};
-    var grade = [];
-    for (var y = 0; y < 7; y++) { grade[y] = []; }
+    var completa = M.MAPA.completa, linhas = completa ? 9 : 7, grade = [];
+    for (var y = 0; y < linhas; y++) { grade[y] = []; }
     M.CEL.forEach(function (c) { grade[c.y][c.x] = c.z; });
     var frag = document.createDocumentFragment();
-    var canto = document.createElement('div'); canto.className = 'ax'; frag.appendChild(canto);
-    for (var g = 1; g <= 18; g++) { var a = document.createElement('div'); a.className = 'ax'; a.textContent = g; frag.appendChild(a); }
-    for (y = 0; y < 7; y++) {
-      var p = document.createElement('div'); p.className = 'ax'; p.textContent = y + 1; frag.appendChild(p);
+    // linha da grade: cabeçalho = 1, períodos 2..8, espaço = 9, fileiras f = 10 e 11
+    function linhaDe(y) { return y < 7 ? y + 2 : y + 3; }
+    function pos(el, col, lin) { el.style.gridColumn = col; el.style.gridRow = lin; return el; }
+    var canto = document.createElement('div'); canto.className = 'ax'; frag.appendChild(pos(canto, 1, 1));
+    for (var g = 1; g <= 18; g++) { var a = document.createElement('div'); a.className = 'ax'; a.textContent = g; frag.appendChild(pos(a, g + 1, 1)); }
+    if (completa) { var esp = document.createElement('div'); esp.className = 'esp-f'; frag.appendChild(pos(esp, '1 / 20', 9)); }
+    for (y = 0; y < linhas; y++) {
+      var p = document.createElement('div'); p.className = 'ax'; p.textContent = y < 7 ? y + 1 : (y === 7 ? '6' : '7'); frag.appendChild(pos(p, 1, linhaDe(y)));
       for (var x = 0; x < 18; x++) {
         var z = grade[y][x];
-        var d = document.createElement('div');
-        if (!z) { d.className = 'vazia'; frag.appendChild(d); continue; }
+        var d = pos(document.createElement('div'), x + 2, linhaDe(y));
+        if (!z) {
+          if (completa && x === 2 && (y === 5 || y === 6)) { d.className = 'ph ' + (y === 5 ? 'k-lan' : 'k-act'); d.innerHTML = '<span>' + (y === 5 ? '57–71' : '89–103') + '</span>'; }
+          else d.className = 'vazia';
+          frag.appendChild(d); continue;
+        }
         var e = E[z - 1];
         d.className = 'cel ' + (KCLASSE[e.c] || '');
         d.dataset.z = z;
@@ -54,6 +62,7 @@
         cont._cel[z] = d; frag.appendChild(d);
       }
     }
+    cont.classList.toggle('completa', completa);
     cont.appendChild(frag);
     cont.onclick = function (ev) { var c = ev.target.closest('.cel'); if (c && aoTocar) aoTocar(Number(c.dataset.z), c); };
   }
@@ -88,7 +97,7 @@
     if (!z) { d.innerHTML = '<div class="dq-vazio">' + (txtVazio || 'Passe o mouse ou toque num elemento para ver os detalhes.') + '</div>'; return; }
     var e = E[z - 1];
     d.innerHTML = '<div class="dq-cx" style="background:' + corDe(e) + '"><span class="zz">' + e.z + '</span><span class="mm">' + virg(Math.round(e.m * 100) / 100) + '</span><span class="s">' + e.s + '</span><span class="n">' + e.n + '</span></div>'
-      + '<div class="dq-info"><b>' + e.n + '</b><br>' + e.c + (e.fam ? ' · ' + e.fam : '') + '<br>Grupo ' + e.g + ' · ' + e.p + 'º período · ' + e.est + '<br>' + e.cfg + '</div>';
+      + '<div class="dq-info"><b>' + e.n + '</b><span>' + e.c + (e.fam ? ' · ' + e.fam : '') + '</span><span>' + e.cfg + '</span></div>';
   }
   function legenda(id, tab) {
     var L = $(id); if (!L) return; var ativa = null;
@@ -101,30 +110,32 @@
       };
     });
   }
+  // põe o quadro grande no vão da tabela (grupos 3 a 12, períodos 1 a 3), como nas tabelas escolares
+  function embutirDestaque(tab, idDest) { var d = $(idDest); d.classList.add('na-tab'); tab.appendChild(d); }
   function ligarHover(tab, idDest) {
     var foco = 0;
     tab.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c && Number(c.dataset.z) !== foco) { foco = Number(c.dataset.z); destaque(idDest, foco); } };
   }
   function mostrarFicha(z) {
     var e = E[z - 1];
-    $('infoCorpo').innerHTML = '<div class="info-top">' + ficha(e).replace('class="ficha"', 'class="ficha" style="background:' + corDe(e) + ';color:#fff;border-color:#fff"') + '<div><div class="info-tit">' + e.n + '</div><div class="info-res" style="color:' + corDe(e) + '">' + e.c + '</div></div></div>' + dadosEl(e);
+    $('infoCorpo').innerHTML = '<div class="info-top">' + ficha(e) + '<div><div class="info-tit">' + e.n + '</div><div class="info-res" style="color:' + corDe(e) + '">' + e.c + '</div></div></div>' + dadosEl(e);
     $('bInfoOk').textContent = 'Fechar'; $('bInfoOk').onclick = function () { fechar('mInfo'); $('bInfoOk').textContent = 'Continuar'; };
     abrir('mInfo');
   }
   // tela Explorar
   function abrirExplorar() {
-    tela('tTabela');
+    tela('tTabela'); M.usarMapa(true);
     var t = $('tabTabela'); montarTabela(t, function (z) { destaque('destTabela', z); som('clique'); mostrarFicha(z); });
-    ligarHover(t, 'destTabela'); legenda('legTabela', t); destaque('destTabela', 0);
+    embutirDestaque(t, 'destTabela'); ligarHover(t, 'destTabela'); legenda('legTabela', t); destaque('destTabela', 0, 'Passe o mouse ou toque num elemento.');
   }
 
   // ---------------- ficha de elemento ----------------
   function ficha(e, oculta) {
-    return '<div class="ficha' + (oculta ? ' oculta' : '') + '"><span class="zz">' + (oculta ? '?' : e.z) + '</span><span class="s">' + (oculta ? '?' : e.s) + '</span><span class="n">' + (oculta ? 'elemento oculto' : e.n) + '</span></div>';
+    return '<div class="ficha' + (oculta ? ' oculta' : ' cor') + '"' + (oculta ? '' : ' style="background:' + corDe(e) + '"') + '><span class="zz">' + (oculta ? '?' : e.z) + '</span><span class="s">' + (oculta ? '?' : e.s) + '</span><span class="n">' + (oculta ? 'elemento oculto' : e.n) + '</span></div>';
   }
   function dadosEl(e) {
     var linhas = [
-      ['Posição', 'Grupo ' + e.g + ' · ' + e.p + 'º período'],
+      ['Posição', (e.g ? 'Grupo ' + e.g : 'Série dos ' + e.c + 's (bloco f)') + ' · ' + e.p + 'º período'],
       ['Classificação', e.c + (e.fam ? ' · ' + e.fam : '')],
       ['Massa atômica', virg(Math.round(e.m * 100) / 100) + ' u'],
       ['Distribuição', e.cfg],
@@ -190,13 +201,15 @@
   function perguntasAtivas() { return modo === 'aula' ? true : estudoAtivo(); }
   function meusTirosAtuais() { return modo === 'aula' ? aula.tiros : (V ? V.meusTiros : {}); }
   function radarRestante() { return modo === 'aula' ? aula.times[aula.vez].radar : (V ? V.radar : 0); }
+  var botRodando = false;
+  function modalAberto() { return !$('mInfo').hidden || !$('mPerg').hidden || !$('mMira').hidden; }
   function podeJogar() {
-    if (ocupado) return false;
+    if (ocupado || botRodando || modalAberto()) return false;
     if (modo === 'aula') return aula && aula.vencedor == null;
     return V && V.vencedor == null && V.vez === V.eu;
   }
   function tocarInimigo(z) {
-    if (!podeJogar()) { if (!ocupado && V && V.vencedor == null) toast('Espere a sua vez.'); return; }
+    if (!podeJogar()) { if (!ocupado && !botRodando && !modalAberto() && V && V.vencedor == null) toast('Espere a sua vez.'); return; }
     if (radarModo) { radarModo = false; $('bRadar').classList.remove('ativo'); usarRadar(z); return; }
     if (meusTirosAtuais()[z]) { toast('Você já atirou em ' + (estudoAtivo() ? 'essa casa' : E[z - 1].n) + '.'); return; }
     som('clique'); abrirMira(z);
@@ -208,7 +221,7 @@
     var tab = $('tabInimiga'), c = M.POR_Z[miraZ], e = E[miraZ - 1], muda = estudoAtivo();
     Object.keys(tab._cel).forEach(function (k) { tab._cel[k].classList.remove('mira'); });
     tab._cel[miraZ].classList.add('mira');
-    $('miraPos').textContent = 'Grupo ' + (c.x + 1) + ' · ' + (c.y + 1) + 'º período';
+    $('miraPos').textContent = (c.f ? 'Série dos ' + e.c + 's' : 'Grupo ' + (c.x + 1)) + ' · ' + e.p + 'º período';
     $('miraEl').innerHTML = ficha(e, muda);
     var ja = !!meusTirosAtuais()[miraZ];
     $('bDisparar').disabled = ja; $('bDisparar').textContent = ja ? 'Já atirou aqui' : (perguntasAtivas() ? '🎯 Mirar e responder' : '💥 Disparar');
@@ -222,6 +235,7 @@
   $('bCancelaMira').onclick = fecharMira;
   $('bRadarAqui').onclick = function () { fecharMira(); usarRadar(miraZ); };
   $('bDisparar').onclick = async function () {
+    if (ocupado || botRodando) return;
     var z = miraZ; fecharMira(); ocupado = true;
     try {
       if (perguntasAtivas()) {
@@ -246,17 +260,11 @@
       som('sonar');
       radarRefs[z] = true;
       // destaca a região indicada
-      var ref = M.POR_Z[z], p = r.pista, tiros = meusTirosAtuais();
-      dicaZs = M.CEL.filter(function (c) {
-        if (tiros[c.z] || c.z === z) return false;
-        var okx = p.dx === 0 ? c.x === ref.x : Math.sign(c.x - ref.x) === p.dx;
-        var oky = p.dy === 0 ? c.y === ref.y : Math.sign(c.y - ref.y) === p.dy;
-        return okx && oky;
-      }).map(function (c) { return c.z; });
+      var p = r.pista; dicaZs = (p.zs || []).slice();
       var setas = { '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗', '-1,0': '←', '1,0': '→', '-1,1': '↙', '0,1': '↓', '1,1': '↘', '0,0': '◎' };
       var e = E[z - 1];
       atualizar();
-      await mostrarInfo('<div class="perg-tag">📡 Radar a partir do ' + (estudoAtivo() ? 'grupo ' + e.g + ', ' + e.p + 'º período (' + e.n + ')' : e.n) + '</div>'
+      await mostrarInfo('<div class="perg-tag">📡 Radar a partir do ' + (estudoAtivo() ? (M.POR_Z[z].f ? 'série dos ' + e.c + 's' : 'grupo ' + e.g) + ', ' + e.p + 'º período (' + e.n + ')' : e.n) + '</div>'
         + '<div class="bussola">' + setas[p.dx + ',' + p.dy] + '</div><ul class="pista">' + p.linhas.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>'
         + '<p class="dica">As casas com contorno verde estão na direção indicada. Usar o radar não gasta a sua vez.</p>');
     } finally { ocupado = false; atualizar(); }
@@ -278,6 +286,7 @@
   function iniciarBot(frota) {
     modo = 'bot'; radarRefs = {}; dicaZs = [];
     var nome = $('nome').value.trim() || 'Jogador';
+    M.usarMapa(cfg.completa);
     est = M.novaPartida([nome, 'Computador'], [frota, M.frotaAleatoria()]);
     V = M.visao(est, 0);
     entrarJogo();
@@ -297,7 +306,8 @@
     return r;
   }
   async function vezDoBot() {
-    ocupado = true; atualizar();
+    if (botRodando) return;
+    botRodando = true; atualizar();
     try {
       while (est.vez === 1 && est.vencedor == null) {
         await esperar(900);
@@ -311,7 +321,7 @@
         var e = E[z - 1];
         msg(r.afundou ? '🔥 O computador afundou ' + seuNavio(r.afundou) + ' (' + e.s + ')!' : r.acerto ? '💥 O computador acertou seu navio em ' + e.n + ' (' + e.s + ').' : '💧 O computador atirou no ' + e.n + ' (' + e.s + ') e errou.');
       }
-    } finally { ocupado = false; }
+    } finally { botRodando = false; }
     if (est.vencedor != null) { await esperar(700); fimDeJogo(); return; }
     som('vez'); atualizar();
   }
@@ -335,7 +345,7 @@
     pintarMinha($('tabMinha'), V.meusNavios, V.tirosDele);
     var minha = V.vez === V.eu, fim = V.vencedor != null;
     var vt = $('vezTxt'); vt.className = minha ? 'minha' : 'dele';
-    vt.textContent = fim ? (V.vencedor === V.eu ? 'Vitória!' : 'Derrota') : minha ? (ocupado ? 'Sua vez…' : 'Sua vez') : 'Vez de ' + V.nomes[1 - V.eu];
+    vt.textContent = fim ? (V.vencedor === V.eu ? 'Vitória!' : 'Derrota') : botRodando ? 'Vez do computador' : minha ? (ocupado ? 'Sua vez…' : 'Sua vez') : 'Vez de ' + V.nomes[1 - V.eu];
     $('tabInimiga').classList.toggle('travada', !minha || fim);
     $('radarN').textContent = V.radar; $('bRadar').disabled = V.radar <= 0 || !minha || fim;
     $('rotInimigo').textContent = modo === 'bot' ? 'Mar do computador' : 'Mar de ' + V.nomes[1 - V.eu];
@@ -384,16 +394,17 @@
   var frota = {}, navSel = null, ori = 'h', aoPronto = null, oriNav = {};
   function abrirFrota(cb) {
     aoPronto = cb || aoPronto || function (f) { iniciarBot(f); };
+    M.usarMapa(modo === 'online' && on && on.sala ? on.sala.completa : cfg.completa);
     frota = {}; oriNav = {}; navSel = null; ori = 'h';
     fechar('mInfo'); fechar('mPerg'); fechar('mMira'); $('bInfoOk').textContent = 'Continuar';
     tela('tFrota');
     $('frotaEspera').hidden = true; $('bPronto').hidden = false;
     var t = $('tabFrota');
-    montarTabela(t, tocarFrota);
+    montarTabela(t, tocarFrota); embutirDestaque(t, 'destFrota');
     legenda('legFrota', t);
     t.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c) { var z = Number(c.dataset.z); destaque('destFrota', z); previa(z); } };
     t.onmouseleave = function () { previa(0); };
-    destaque('destFrota', 0, 'Toque num elemento para estudar, ou escolha um navio acima para posicioná-lo.');
+    destaque('destFrota', 0, 'Toque num elemento para ver a ficha.');
     desenharFrota();
   }
   function tamDe(id) { return M.FROTA.find(function (x) { return x.id === id; }).tam; }
@@ -482,7 +493,7 @@
   function salvarSessao() { try { sessionStorage.setItem('frota_sala', JSON.stringify({ codigo: on.codigo, token: on.token })); } catch (e) {} }
   async function criarSala() {
     var nome = $('nome').value.trim(); if (!nome) { toast('Digite seu nome.'); $('nome').focus(); return; }
-    var d = await api({ acao: 'criar', nome: nome, modoEstudo: cfg.estudo }); if (!d) return;
+    var d = await api({ acao: 'criar', nome: nome, modoEstudo: cfg.estudo, completa: cfg.completa }); if (!d) return;
     modo = 'online'; on = { codigo: d.codigo, token: d.token, versao: 0, sala: null }; salvarSessao();
     $('codGrande').textContent = d.codigo; tela('tEspera'); poll();
   }
@@ -509,7 +520,7 @@
       var eu = d.lobby[d.meuIdx];
       if (etapaOnline !== 'frota' || forcar) {
         etapaOnline = 'frota'; radarRefs = {}; dicaZs = []; V = null;
-        som('vez'); cfg.estudo = d.modoEstudo;
+        som('vez'); cfg.estudo = d.modoEstudo; M.usarMapa(d.completa);
         abrirFrota(async function (f) {
           var r = await postar({ acao: 'frota', navios: f }); if (!r) return;
           $('bPronto').hidden = true; $('frotaEspera').hidden = false;
@@ -521,7 +532,7 @@
     }
     if (d.status === 'jogo' || d.status === 'fim') {
       var novo = !V; V = d.jogo;
-      if (etapaOnline !== 'jogo') { etapaOnline = 'jogo'; entrarJogo(); toast(V.vez === V.eu ? 'Você começa!' : V.nomes[1 - V.eu] + ' começa.'); }
+      if (etapaOnline !== 'jogo') { etapaOnline = 'jogo'; M.usarMapa(d.completa); entrarJogo(); toast(V.vez === V.eu ? 'Você começa!' : V.nomes[1 - V.eu] + ' começa.'); }
       var u = V.ultimo, chave = u ? JSON.stringify(u) + V.turno + '|' + V.placar.map(function (p) { return p.acertos + p.erros + p.quizErro; }).join() : '';
       if (u && chave !== ultimoVisto) {
         ultimoVisto = chave;
@@ -573,7 +584,7 @@
   $('bVoltarAula').onclick = function () { tela('tInicio'); };
   $('bComecarAula').onclick = function () {
     var nomes = Array.from(document.querySelectorAll('#times input')).map(function (i, k) { return i.value.trim() || NOMES_TIMES[k]; });
-    modo = 'aula'; radarRefs = {}; dicaZs = []; V = null;
+    modo = 'aula'; radarRefs = {}; dicaZs = []; V = null; M.usarMapa($('aulaCompleta').checked);
     aula = { times: nomes.map(function (n, i) { return { nome: n, cor: CORES_TIMES[i], pts: 0, acertos: 0, erros: 0, quizOk: 0, quizErro: 0, radar: 2 }; }),
       vez: 0, frota: M.frotaAleatoria(), tiros: {}, afundados: [], vencedor: null, muda: $('aulaMuda').checked };
     entrarJogo(); $('areaTimes').hidden = true;
@@ -632,6 +643,7 @@
   try { $('nome').value = localStorage.getItem('frota_nome') || ''; } catch (e) {}
   $('nome').onchange = function () { try { localStorage.setItem('frota_nome', $('nome').value.trim()); } catch (e) {} };
   $('estudo').onchange = function () { cfg.estudo = this.checked; };
+  $('completa').onchange = function () { cfg.completa = this.checked; };
   $('nivel').querySelectorAll('button').forEach(function (b) { b.onclick = function () { cfg.nivel = b.dataset.n; $('nivel').querySelectorAll('button').forEach(function (x) { x.classList.toggle('sel', x === b); }); }; });
   $('bBot').onclick = function () { cfg.estudo = $('estudo').checked; modo = 'bot'; aoPronto = function (f) { iniciarBot(f); }; abrirFrota(aoPronto); };
   $('bSalaAula').onclick = function () { desenharTimes(); tela('tAula'); };
