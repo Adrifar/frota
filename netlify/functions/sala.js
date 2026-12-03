@@ -28,9 +28,10 @@ async function alterar(codigo, fn) {
   return { erro: 'Muita gente jogando ao mesmo tempo. Tente de novo.', status: 409 };
 }
 function publico(sala, token) {
+  MOTOR.usarMapa(!!sala.completa);
   const i = sala.jogadores.findIndex((j) => j.token === token);
   return {
-    codigo: sala.codigo, status: sala.status, versao: sala.versao, modoEstudo: sala.modoEstudo,
+    codigo: sala.codigo, status: sala.status, versao: sala.versao, modoEstudo: sala.modoEstudo, completa: !!sala.completa,
     souDono: i === 0, meuIdx: i,
     lobby: sala.jogadores.map((j, k) => ({ nome: j.nome, pronto: !!(sala.frotas || {})[k] })),
     jogo: sala.estado && i >= 0 ? MOTOR.visao(sala.estado, i) : null,
@@ -55,7 +56,7 @@ export default async (req) => {
       let codigo;
       for (let t = 0; t < 10; t++) { codigo = String(crypto.randomInt(1000, 10000)); if (!(await ler(codigo))) break; }
       const token = crypto.randomBytes(16).toString('hex');
-      const sala = { codigo, status: 'espera', modoEstudo: !!b.modoEstudo, jogadores: [{ nome, token }], frotas: {}, estado: null, versao: 1, criada: Date.now(), placar: [0, 0] };
+      const sala = { codigo, status: 'espera', modoEstudo: !!b.modoEstudo, completa: b.completa !== false, jogadores: [{ nome, token }], frotas: {}, estado: null, versao: 1, criada: Date.now(), placar: [0, 0] };
       await loja().setJSON(codigo, sala);
       return json(200, { codigo, token });
     }
@@ -76,6 +77,7 @@ export default async (req) => {
     const r = await alterar(codigo, (s) => {
       const i = s.jogadores.findIndex((j) => j.token === token);
       if (i < 0) return { erro: 'Você não está nesta sala.', status: 403 };
+      MOTOR.usarMapa(!!s.completa);
       if (b.acao === 'frota') {
         if (s.status !== 'frota') return { erro: 'Não é hora de posicionar a frota.', status: 400 };
         if (!MOTOR.validarFrota(b.navios)) return { erro: 'Frota inválida.', status: 400 };
