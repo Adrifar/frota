@@ -1,0 +1,8 @@
+{
+  "name": "frota-periodica",
+  "private": true,
+  "description": "Frota Periódica — batalha naval na tabela periódica (Mind Apps · Mindspyre)",
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0"
+  }
+}
