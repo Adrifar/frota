@@ -156,9 +156,77 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- ============ ACESSO (login por código + Pix) ============ -->
+<div id="acesso" class="acesso" role="dialog" aria-modal="true" aria-label="Acesso à Frota Periódica">
+  <div class="ac-box">
+    <img class="ac-logo" src="/logo-frota-azul.png" alt="Frota Periódica" width="170" height="170">
+    <section data-passo="email" hidden>
+      <h1>Bem-vindo à Frota Periódica</h1>
+      <p class="ac-sub">Batalha naval na tabela periódica para estudar química para o ENEM. Entre com seu e-mail para começar.</p>
+      <form class="ac-card" id="acFormEmail">
+        <label for="acEmail">Seu e-mail</label>
+        <input id="acEmail" type="email" autocomplete="email" required placeholder="voce@exemplo.com">
+        <button class="btn btn-p largo" type="submit">Receber código de acesso</button>
+        <p class="ac-erro" id="acErroEmail" role="alert"></p>
+        <p class="ac-nota">Você recebe um código de 6 dígitos no e-mail. Usamos seu e-mail só para o acesso e avisos sobre o app.</p>
+      </form>
+    </section>
+    <section data-passo="codigo" hidden>
+      <form class="ac-card" id="acFormCodigo">
+        <label for="acCodigo">Código enviado para <b id="acEmailMostra"></b></label>
+        <input id="acCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="000000" class="ac-cod">
+        <button class="btn btn-p largo" type="submit">Entrar</button>
+        <p class="ac-erro" id="acErroCodigo" role="alert"></p>
+        <button type="button" class="btn btn-s largo" id="acReenviar" disabled>Reenviar código (60s)</button>
+        <p class="ac-nota">Não chegou? Veja o spam e a aba "Promoções". Ou <button type="button" class="link" id="acTrocar">use outro e-mail</button></p>
+      </form>
+    </section>
+    <section data-passo="comprar" hidden>
+      <h1>Libere a Frota Periódica</h1>
+      <div class="ac-card">
+        <div class="ac-preco"><span>Acesso vitalício</span><b>R$ 29,90</b><i>pagamento único via Pix</i></div>
+        <ul class="ac-lista">
+          <li>🎯 Contra o computador: fácil, normal e difícil</li>
+          <li>🌐 Online com um amigo, por código de sala</li>
+          <li>🏫 Modo sala de aula com até 6 equipes</li>
+          <li>📚 Modo Estudo com perguntas no estilo ENEM</li>
+          <li>📡 Radar de propriedades periódicas</li>
+          <li>🔬 Tabela completa para explorar, com fichas</li>
+        </ul>
+        <button class="btn btn-p largo" type="button" id="acGerar">Pagar R$ 29,90 com Pix</button>
+        <p class="ac-erro" id="acErroCompra" role="alert"></p>
+        <button type="button" class="link" id="acJaPaguei">Já paguei: conferir meu acesso</button>
+        <p class="ac-nota">O acesso fica ligado ao e-mail <b id="acContaEmail"></b> e vale em qualquer aparelho. Pagamento processado pelo Mercado Pago. <button type="button" class="link" id="acSair">Trocar de e-mail</button></p>
+      </div>
+    </section>
+    <section data-passo="pix" hidden>
+      <div class="ac-card ac-centro">
+        <span class="ac-nota">Valor</span>
+        <b id="acValorPix" class="ac-valor"></b>
+        <img id="acQr" class="ac-qr" alt="QR Code do Pix">
+        <p class="ac-nota">Escaneie no app do seu banco ou use o Pix copia e cola:</p>
+        <textarea id="acCopia" class="ac-cc" readonly rows="2"></textarea>
+        <button type="button" class="btn btn-s largo" id="acCopiar">Copiar código Pix</button>
+        <p class="ac-espera"><i></i> <span id="acEsperaTxt">Aguardando pagamento… a liberação é automática.</span></p>
+        <button type="button" class="link" id="acVoltarPix">Voltar</button>
+      </div>
+    </section>
+    <section data-passo="obrigado" hidden>
+      <div class="ac-card ac-centro">
+        <span class="ac-selo">✓ ACESSO LIBERADO</span>
+        <h1>Bem-vindo a bordo!</h1>
+        <p class="ac-sub">Pagamento confirmado. A Frota Periódica é sua, neste e em outros aparelhos com o mesmo e-mail.</p>
+        <button type="button" class="btn btn-p largo" id="acEntrarJogo">⚓ Começar a jogar</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+
 <script src="/elementos.js"></script>
 <script src="/motor.js"></script>
 <script src="/som.js"></script>
 <script src="/app.js"></script>
+<script src="/acesso.js"></script>
 </body>
 </html>
