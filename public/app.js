@@ -166,7 +166,7 @@
   }
   function emComum(casas) {
     var es = casas.map(function (z) { return E[z - 1]; });
-    if (es.length === 1) return '<div class="comum">🤿 Mergulhador capturado no <b>' + es[0].n + '</b>: um elemento sozinho, para estudar com calma. <b>+1 uso de radar!</b></div>';
+    if (es.length === 1) return '<div class="comum">🤿 Mergulhador capturado no <b>' + es[0].n + '</b>: um elemento sozinho, para estudar com calma. Ele trouxe um <b>mapa do tesouro</b>!</div>';
     var cs = casas.map(function (z) { return M.POR_Z[z]; });
     if (cs.length === 2 && cs[0].f && cs[1].f && cs[0].x === cs[1].x) {
       var f = function (e) { return e.cfg.split(' ').pop(); };
@@ -229,7 +229,7 @@
   function meusTirosAtuais() { return modo === 'aula' ? aula.tiros : (V ? V.meusTiros : {}); }
   function radarRestante() { return modo === 'aula' ? aula.times[aula.vez].radar : (V ? V.radar : 0); }
   var botRodando = false;
-  function modalAberto() { return !$('mInfo').hidden || !$('mPerg').hidden || !$('mMira').hidden; }
+  function modalAberto() { return !$('mInfo').hidden || !$('mPerg').hidden || !$('mMira').hidden || !$('mMapa').hidden; }
   function podeJogar() {
     if (ocupado || botRodando || modalAberto()) return false;
     if (modo === 'aula') return aula && aula.vencedor == null;
@@ -328,6 +328,7 @@
     atualizar(); await animarTiro($('tabInimiga'), r);
     await mostrarInfo(infoTiro(r));
     if (est.vencedor != null) { fimDeJogo(); return r; }
+    if (r.mapa) { var achou = await MODELO.mapa(cfg.estudo); M.agir(est, 0, { tipo: 'mapa', achou: achou }); V = M.visao(est, 0); atualizar(); }
     msg(r.acerto ? '💥 Acertou! Jogue de novo.' : '💧 Água. Vez do computador.');
     if (est.vez === 1) vezDoBot();
     return r;
@@ -344,6 +345,7 @@
           msg('🤖 O computador errou a pergunta sobre o ' + E[z - 1].n + ' e perdeu o tiro.'); som('erro'); atualizar(); break;
         }
         r = M.agir(est, 1, { tipo: 'tiro', z: z, quiz: cfg.estudo }); V = M.visao(est, 0);
+        if (r.mapa && est.vencedor == null) { var ach = Math.random() < ({ facil: 0.4, normal: 0.6, dificil: 0.8 })[cfg.nivel]; M.agir(est, 1, { tipo: 'mapa', achou: ach }); V = M.visao(est, 0); setTimeout(function (a2) { toast(a2 ? '🗺️ O computador achou o tesouro do mapa: +1 radar para ele.' : '🗺️ O computador não achou o tesouro do mapa.'); }, 1200, ach); }
         atualizar(); await animarTiro($('tabMinha'), r);
         var e = E[z - 1];
         msg(r.afundou ? '🔥 O computador afundou ' + seuNavio(r.afundou) + ' (' + e.s + ')!' : r.acerto ? '💥 O computador acertou seu navio em ' + e.n + ' (' + e.s + ').' : '💧 O computador atirou no ' + e.n + ' (' + e.s + ') e errou.');
@@ -597,6 +599,7 @@
           if (u.tipo === 'tiro') { await animarTiro($('tabMinha'), u); var e = E[u.z - 1]; msg(u.afundou ? '🔥 ' + esc(V.nomes[u.j]) + ' afundou ' + seuNavio(u.afundou) + '!' : u.acerto ? '💥 ' + esc(V.nomes[u.j]) + ' acertou seu navio em ' + e.n + ' (' + e.s + ').' : '💧 ' + esc(V.nomes[u.j]) + ' atirou no ' + e.n + ' (' + e.s + ') e errou.'); }
           else if (u.tipo === 'erroQuiz') msg('❌ ' + esc(V.nomes[u.j]) + ' errou a pergunta e perdeu o tiro.');
           else if (u.tipo === 'radar') msg('📡 ' + esc(V.nomes[u.j]) + ' usou o radar.');
+          else if (u.tipo === 'mapa') msg('🗺️ ' + esc(V.nomes[u.j]) + (u.achou ? ' achou o tesouro do mapa: +1 radar.' : ' não achou o tesouro do mapa.'));
           if (V.vez === V.eu && V.vencedor == null) som('vez');
         }
       }
@@ -613,6 +616,11 @@
     if (j.tipo === 'erroQuiz') { msg('Pergunta errada: você perdeu o tiro.'); atualizar(); return u; }
     atualizar(); await animarTiro($('tabInimiga'), u);
     await mostrarInfo(infoTiro(u));
+    if (u.mapa && V.vencedor == null) {
+      var achouM = await MODELO.mapa(!!(on.sala && on.sala.modoEstudo));
+      var d2 = await postar({ acao: 'agir', jogada: { tipo: 'mapa', achou: achouM } });
+      if (d2) { on.sala = d2; on.versao = d2.versao; V = d2.jogo; ultimoVisto = JSON.stringify(V.ultimo) + V.turno + '|' + V.placar.map(function (p) { return p.acertos + p.erros + p.quizErro; }).join(); atualizar(); }
+    }
     if (V.vencedor != null) { etapaOnline = 'fim'; fimDeJogo(); }
     else msg(u.acerto ? '💥 Acertou! Jogue de novo.' : '💧 Água. Vez de ' + esc(V.nomes[1 - V.eu]) + '.');
     return u;
@@ -675,11 +683,12 @@
     aula.tiros[j.z] = n ? 'acerto' : 'agua';
     if (n) {
       t.acertos++; t.pts += 10;
-      if (n.casas.every(function (z) { return aula.tiros[z]; })) { r.afundou = n.id; r.casas = n.casas; aula.afundados.push(n.id); t.pts += 20; if (M.BONUS_RADAR[n.id]) t.radar += M.BONUS_RADAR[n.id]; }
+      if (n.casas.every(function (z) { return aula.tiros[z]; })) { r.afundou = n.id; r.casas = n.casas; aula.afundados.push(n.id); t.pts += 20; if (M.BONUS_RADAR[n.id]) r.mapa = true; }
     } else t.erros++;
     atualizar(); await animarTiro($('tabInimiga'), r);
     await mostrarInfo(infoTiro(r, t.nome));
     if (aula.afundados.length === aula.frota.length) { fimAula(); return r; }
+    if (r.mapa) { if (await MODELO.mapa(true)) t.radar++; atualizar(); }
     if (r.acerto) msg('💥 ' + esc(t.nome) + ' acertou e joga de novo!'); else { msg('💧 Água! Vez da próxima equipe.'); passarAula(); }
     return r;
   }
@@ -710,6 +719,8 @@
   $('codigo').onkeydown = function (e) { if (e.key === 'Enter') entrarSala(); };
   $('bComo').onclick = function () { abrir('mComo'); };
   $('bExplorar').onclick = abrirExplorar;
+  $('bModelo').onclick = function () { MODELO.abrirExplorar(function () { tela('tInicio'); }); };
+  $('bModeloTab').onclick = function () { MODELO.abrirExplorar(function () { tela('tTabela'); }); };
   $('bVoltarTabela').onclick = function () { if (modoLivre) { modoLivre = false; $('bannerTeste').hidden = true; if (window.ACESSO) ACESSO.voltar(); return; } tela('tInicio'); };
   $('bBannerTeste').onclick = function () { modoLivre = false; $('bannerTeste').hidden = true; if (window.ACESSO) ACESSO.voltar(); };
   // ganchos usados pela tela de acesso

@@ -33,7 +33,7 @@
     { id: 'mergulhador1', nome: 'Mergulhador', tam: 1 },
     { id: 'mergulhador2', nome: 'Mergulhador', tam: 1 },
   ];
-  var BONUS_RADAR = { mergulhador1: 1, mergulhador2: 1 };   // afundar um mergulhador dá +1 radar
+  var BONUS_RADAR = { mergulhador1: 1, mergulhador2: 1 };   // capturar um mergulhador dá um mapa do tesouro (+1 radar se achar)
 
   function rnd(n) { return Math.floor(Math.random() * n); }
   function emb(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -102,6 +102,12 @@
       est.ultimo = { j: j, tipo: 'erroQuiz', z: jog.z };
       passar(est); return est.ultimo;
     }
+    if (jog.tipo === 'mapa') {
+      if (!(eu.mapas > 0)) throw new Error('Nenhum mapa para usar');
+      eu.mapas--; if (jog.achou) eu.radar++;
+      est.ultimo = { j: j, tipo: 'mapa', achou: !!jog.achou };
+      return est.ultimo;
+    }
     if (jog.tipo === 'radar') {
       if (eu.radar <= 0) throw new Error('Radar esgotado');
       if (!POR_Z[jog.z]) throw new Error('Escolha um elemento');
@@ -120,7 +126,7 @@
         eu.acertos++;
         if (n.casas.every(function (c) { return eu.tiros[c]; })) {
           r.afundou = n.id; r.casas = n.casas; eu.afundados.push(n.id);
-          if (BONUS_RADAR[n.id]) { eu.radar += BONUS_RADAR[n.id]; r.bonusRadar = BONUS_RADAR[n.id]; }
+          if (BONUS_RADAR[n.id]) { eu.mapas = (eu.mapas || 0) + 1; r.mapa = true; }   // o mergulhador traz um mapa do tesouro
         }
         if (op.navios.every(function (nv) { return nv.casas.every(function (c) { return eu.tiros[c]; }); })) est.vencedor = j;
       } else { eu.erros++; passar(est); }

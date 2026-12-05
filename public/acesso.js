@@ -122,6 +122,9 @@
   function explorarLivre() { pararEspera(); liberar(); if (window.FROTA_JOGO) FROTA_JOGO.explorar(); }
   $('acExplorar1').addEventListener('click', explorarLivre);
   $('acExplorar2').addEventListener('click', explorarLivre);
+  function modeloLivre() { pararEspera(); liberar(); if (window.MODELO) MODELO.abrirExplorar(function () { if (window.ACESSO) ACESSO.voltar(); }); }
+  $('acModelo1').addEventListener('click', modeloLivre);
+  $('acModelo2').addEventListener('click', modeloLivre);
   $('acTeste').addEventListener('click', function () { $('acMsgCompra').textContent = ''; liberar(); if (window.FROTA_JOGO) FROTA_JOGO.teste(); });
   window.ACESSO = {
     comprar: function (txt) {
