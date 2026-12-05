@@ -36,6 +36,8 @@
 
   // ---------------- tabela ----------------
   function montarTabela(cont, aoTocar) {
+    // o quadro grande mora dentro da tabela: tira-o antes de limpar para não perdê-lo
+    var dq = cont.querySelector('.destaque'); if (dq) { dq.classList.remove('na-tab'); document.body.appendChild(dq); }
     cont.innerHTML = ''; cont._cel = {};
     var completa = M.MAPA.completa, linhas = completa ? 9 : 7, grade = [];
     for (var y = 0; y < linhas; y++) { grade[y] = []; }
@@ -117,6 +119,21 @@
   function ligarHover(tab, idDest) {
     var foco = 0;
     tab.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c && Number(c.dataset.z) !== foco) { foco = Number(c.dataset.z); destaque(idDest, foco); } };
+    ligarToque(tab, function (z) { if (z !== foco) { foco = z; destaque(idDest, z); } });
+  }
+  // celular: deslizar o dedo sobre a tabela muda o quadro grande, como o mouse no computador
+  function ligarToque(tab, aoPassar) {
+    if (tab._toque) return; tab._toque = true;
+    var ativo = false;
+    function celEm(t) { var e = document.elementFromPoint(t.clientX, t.clientY); return e && e.closest ? e.closest('.cel') : null; }
+    tab.addEventListener('touchstart', function (ev) { var c = celEm(ev.touches[0]); ativo = !!c && tab.contains(c); if (ativo) aoPassar(Number(c.dataset.z)); }, { passive: true });
+    tab.addEventListener('touchmove', function (ev) {
+      if (!ativo) return;
+      var c = celEm(ev.touches[0]);
+      ev.preventDefault();
+      if (c && tab.contains(c)) aoPassar(Number(c.dataset.z));
+    }, { passive: false });
+    tab.addEventListener('touchend', function () { ativo = false; }, { passive: true });
   }
   function mostrarFicha(z) {
     var e = E[z - 1];
@@ -409,6 +426,7 @@
     legenda('legFrota', t);
     t.onmouseover = function (ev) { var c = ev.target.closest('.cel'); if (c) { var z = Number(c.dataset.z); destaque('destFrota', z); previa(z); } };
     t.onmouseleave = function () { previa(0); };
+    ligarToque(t, function (z) { destaque('destFrota', z); previa(z); });
     destaque('destFrota', 0, 'Toque num elemento para ver a ficha.');
     desenharFrota();
   }
