@@ -15,6 +15,8 @@
 
   // ---------------- estado geral ----------------
   var cfg = { estudo: true, nivel: 'normal', completa: true };
+  var modoTeste = false, modoLivre = false;   // partida grátis / tabela livre (sem pagamento)
+  function irComprar(msgTxt) { modoTeste = false; modo = null; fechar('mInfo'); tela('tInicio'); if (window.ACESSO) ACESSO.comprar(msgTxt); }
   var modo = null;           // 'bot' | 'online' | 'aula'
   var est = null;            // estado local (bot)
   var V = null;              // visão atual do jogador (bot/online)
@@ -367,8 +369,10 @@
       + '<dl class="dados"><dt>Tiros certeiros</dt><dd>' + p.acertos + '</dd><dt>Tiros na água</dt><dd>' + p.erros + '</dd><dt>Precisão</dt><dd>' + Math.round(100 * p.acertos / Math.max(1, p.acertos + p.erros)) + '%</dd>'
       + (tot ? '<dt>Perguntas</dt><dd>' + p.quizOk + ' de ' + tot + ' certas (' + Math.round(100 * p.quizOk / tot) + '%)</dd>' : '') + '</dl>'
       + '<button class="link" id="bVerMar">Ver o tabuleiro</button>';
+    if (modoTeste) $('infoCorpo').innerHTML += '<div class="uso">⚓ Essa foi sua partida grátis. Libere a Frota Periódica para jogar quantas vezes quiser, online com amigos e em sala de aula.</div>';
     abrir('mInfo'); verMar();
-    $('bInfoOk').textContent = modo === 'online' ? 'Revanche' : 'Jogar de novo';
+    $('bInfoOk').textContent = modoTeste ? 'Liberar o jogo completo' : modo === 'online' ? 'Revanche' : 'Jogar de novo';
+    if (modoTeste) { $('bInfoOk').onclick = function () { $('bInfoOk').textContent = 'Continuar'; irComprar(); }; return; }
     $('bInfoOk').onclick = function () {
       fechar('mInfo'); $('bInfoOk').textContent = 'Continuar';
       if (modo === 'online') postar({ acao: 'revanche' }).then(function (d) { if (d) processarOnline(d, true); });
@@ -383,6 +387,7 @@
   }
   $('bSairJogo').onclick = function () {
     if (!confirmarSaida()) return;
+    if (modoTeste) { irComprar('Sua partida grátis foi encerrada.'); return; }
     if (modo === 'online') postar({ acao: 'sair' }); pararPoll(); on = null; modo = null; tela('tInicio');
   };
   function confirmarSaida() { return (V && V.vencedor != null) || (aula && aula.vencedor != null) || window.confirm('Sair da partida?'); }
@@ -474,7 +479,7 @@
   $('bAleat').onclick = function () { var nv = M.frotaAleatoria(); frota = {}; oriNav = {}; nv.forEach(function (n) { frota[n.id] = n.casas; oriNav[n.id] = n.casas.length > 1 && M.POR_Z[n.casas[1]].y !== M.POR_Z[n.casas[0]].y ? 'v' : 'h'; }); navSel = null; som('embaralhar'); desenharFrota(); };
   $('bLimpar').onclick = function () { frota = {}; oriNav = {}; navSel = null; desenharFrota(); };
   $('bPronto').onclick = function () { som('alerta'); aoPronto(frotaLista()); };
-  $('bVoltarFrota').onclick = function () { if (modo === 'online') { postar({ acao: 'sair' }); pararPoll(); on = null; } modo = null; tela('tInicio'); };
+  $('bVoltarFrota').onclick = function () { if (modoTeste) { irComprar(); return; } if (modo === 'online') { postar({ acao: 'sair' }); pararPoll(); on = null; } modo = null; tela('tInicio'); };
 
   // ================= ONLINE =================
   var pollT = null, ultimoVisto = '';
@@ -652,7 +657,21 @@
   $('codigo').onkeydown = function (e) { if (e.key === 'Enter') entrarSala(); };
   $('bComo').onclick = function () { abrir('mComo'); };
   $('bExplorar').onclick = abrirExplorar;
-  $('bVoltarTabela').onclick = function () { tela('tInicio'); };
+  $('bVoltarTabela').onclick = function () { if (modoLivre) { modoLivre = false; $('bannerTeste').hidden = true; if (window.ACESSO) ACESSO.voltar(); return; } tela('tInicio'); };
+  $('bBannerTeste').onclick = function () { modoLivre = false; $('bannerTeste').hidden = true; if (window.ACESSO) ACESSO.voltar(); };
+  // ganchos usados pela tela de acesso
+  window.FROTA_JOGO = {
+    explorar: function () { modoLivre = true; $('bannerTeste').hidden = false; abrirExplorar(); },
+    teste: function () {
+      modoTeste = true; modo = 'bot'; cfg.estudo = true; cfg.nivel = 'normal'; cfg.completa = true;
+      aoPronto = function (f) {
+        $('bPronto').disabled = true;
+        ACESSO.consumirTeste().then(function (ok) { $('bPronto').disabled = false; if (ok) { iniciarBot(f); toast('🎯 Partida grátis: Modo Estudo, nível Normal, tabela completa.', 3500); } else irComprar('Sua partida grátis já foi usada neste e-mail.'); });
+      };
+      abrirFrota(aoPronto);
+    },
+    sair: function () { modoTeste = false; modoLivre = false; },
+  };
   document.querySelectorAll('[data-fecha]').forEach(function (b) { b.onclick = function () { b.closest('.modal').hidden = true; }; });
   function iconeSom() { document.querySelectorAll('.mudo').forEach(function (b) { b.textContent = window.SOM && SOM.mudo() ? '🔇' : '🔊'; }); }
   document.querySelectorAll('.mudo').forEach(function (b) { b.onclick = function () { som('alternar'); iconeSom(); }; });
@@ -660,5 +679,5 @@
   // convite por link ?sala=1234
   var qs = new URLSearchParams(location.search); if (qs.get('sala')) $('codigo').value = qs.get('sala').slice(0, 4);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
-  window.__frota = { get est() { return est; }, get aula() { return aula; }, atualizar: function () { atualizar(); } };
+  window.__frota = { get est() { return est; }, get aula() { return aula; }, atualizar: function () { if (est && modo === 'bot') V = M.visao(est, 0); atualizar(); }, fim: function () { V = M.visao(est, 0); fimDeJogo(); } };
 })();

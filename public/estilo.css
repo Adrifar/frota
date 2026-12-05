@@ -232,3 +232,8 @@ input{font:inherit}
 .ac-espera i{width:10px;height:10px;border-radius:50%;background:var(--turq);animation:pulsa2 1.2s infinite}
 @keyframes pulsa2{50%{opacity:.25}}
 .ac-selo{background:var(--verde);color:#04212a;font-weight:800;font-size:12px;letter-spacing:.08em;padding:5px 12px;border-radius:99px}
+
+.ac-teste{border-color:rgba(23,233,213,.45);background:rgba(23,233,213,.08);gap:8px;text-align:center;align-items:center}
+.ac-teste span{font-size:14px;line-height:1.45;color:#cfe3f7}
+.banner-teste{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(23,233,213,.1);border:1.5px solid rgba(23,233,213,.45);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.4}
+.banner-teste .btn{flex:none}

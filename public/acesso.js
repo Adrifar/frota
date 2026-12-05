@@ -32,9 +32,11 @@
       throw er;
     });
   }
-  // confere no servidor se a conta já pagou
+  // confere no servidor se a conta já pagou (e se ainda tem a partida grátis)
+  var testeDisp = false;
   function conferir() {
     return api('app-entrar', { app: APP, instalado: instalado() }).then(function (j) {
+      testeDisp = !!j.teste_disponivel; $('acTesteBox').hidden = !testeDisp;
       if (j.liberado) { ls.set('frota_liberado', true); return true; }
       ls.del('frota_liberado'); return false;
     });
@@ -115,7 +117,27 @@
       .then(function () { $('acCopiar').textContent = 'Código copiado!'; setTimeout(function () { $('acCopiar').textContent = 'Copiar código Pix'; }, 2500); });
   });
   $('acSair').addEventListener('click', function () { pararEspera(); ls.del('frota_conta'); ls.del('frota_liberado'); $('acEmail').value = ''; passo('email'); });
-  $('acEntrarJogo').addEventListener('click', liberar);
+  $('acEntrarJogo').addEventListener('click', function () { if (window.FROTA_JOGO) FROTA_JOGO.sair(); liberar(); });
+  // tabela livre (sem login) e partida grátis
+  function explorarLivre() { pararEspera(); liberar(); if (window.FROTA_JOGO) FROTA_JOGO.explorar(); }
+  $('acExplorar1').addEventListener('click', explorarLivre);
+  $('acExplorar2').addEventListener('click', explorarLivre);
+  $('acTeste').addEventListener('click', function () { $('acMsgCompra').textContent = ''; liberar(); if (window.FROTA_JOGO) FROTA_JOGO.teste(); });
+  window.ACESSO = {
+    comprar: function (txt) {
+      $('acMsgCompra').textContent = txt || '';
+      if (!ls.get('frota_conta')) { passo('email'); return; }
+      passo('comprar'); if (navigator.onLine) conferir().then(function (ok) { if (ok) passo('obrigado'); }).catch(function (er) { if (er === 'sem sessão') passo('email'); });
+    },
+    voltar: function () { if (ls.get('frota_conta')) this.comprar(); else passo('email'); },
+    consumirTeste: function () {
+      return api('app-entrar', { app: APP, instalado: instalado(), usar_teste: true }).then(function (j) {
+        testeDisp = false; $('acTesteBox').hidden = true;
+        if (j.liberado) { ls.set('frota_liberado', true); return true; }
+        return !!j.teste_ok;
+      }).catch(function () { return false; });
+    },
+  };
 
   // início: sem conta → e-mail; com conta liberada → abre e confere em segundo plano; sem pagamento → compra
   mostrarConta();

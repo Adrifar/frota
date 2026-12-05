@@ -78,6 +78,7 @@
 <section id="tTabela" class="tela">
   <div class="topo"><button class="ico" id="bVoltarTabela" aria-label="Voltar">‹</button><b>Tabela periódica</b><span class="ico"></span></div>
   <div class="painel">
+    <div class="banner-teste" id="bannerTeste" hidden><span>⚓ Gostou? Entre com seu e-mail e jogue <b>1 partida grátis</b> da Frota Periódica.</span><button class="btn btn-p pq" id="bBannerTeste">Jogar grátis</button></div>
     <p class="dica">Passe o mouse ou toque num elemento para ver a ficha. Toque numa cor da legenda para destacar a classe.</p>
     <div class="destaque" id="destTabela"></div>
     <div class="tab-wrap"><div class="tabela" id="tabTabela"></div></div>
@@ -168,8 +169,9 @@
         <input id="acEmail" type="email" autocomplete="email" required placeholder="voce@exemplo.com">
         <button class="btn btn-p largo" type="submit">Receber código de acesso</button>
         <p class="ac-erro" id="acErroEmail" role="alert"></p>
-        <p class="ac-nota">Você recebe um código de 6 dígitos no e-mail. Usamos seu e-mail só para o acesso e avisos sobre o app.</p>
+        <p class="ac-nota">Você recebe um código de 6 dígitos no e-mail e ganha <b>1 partida grátis</b> para testar. Usamos seu e-mail só para o acesso e avisos sobre o app.</p>
       </form>
+      <button type="button" class="btn btn-s largo" id="acExplorar1">🔬 Explorar a tabela periódica (grátis)</button>
     </section>
     <section data-passo="codigo" hidden>
       <form class="ac-card" id="acFormCodigo">
@@ -183,6 +185,12 @@
     </section>
     <section data-passo="comprar" hidden>
       <h1>Libere a Frota Periódica</h1>
+      <div class="ac-card ac-teste" id="acTesteBox" hidden>
+        <b>Ainda não jogou?</b>
+        <span>Você tem <b>1 partida grátis</b> contra o computador: Modo Estudo, nível Normal, tabela completa.</span>
+        <button class="btn btn-p largo" type="button" id="acTeste">🎯 Jogar minha partida grátis</button>
+      </div>
+      <p class="ac-erro" id="acMsgCompra" style="text-align:center"></p>
       <div class="ac-card">
         <div class="ac-preco"><span>Acesso vitalício</span><b>R$ 29,90</b><i>pagamento único via Pix</i></div>
         <ul class="ac-lista">
@@ -196,6 +204,7 @@
         <button class="btn btn-p largo" type="button" id="acGerar">Pagar R$ 29,90 com Pix</button>
         <p class="ac-erro" id="acErroCompra" role="alert"></p>
         <button type="button" class="link" id="acJaPaguei">Já paguei: conferir meu acesso</button>
+        <button type="button" class="link" id="acExplorar2">🔬 Explorar a tabela periódica (grátis)</button>
         <p class="ac-nota">O acesso fica ligado ao e-mail <b id="acContaEmail"></b> e vale em qualquer aparelho. Pagamento processado pelo Mercado Pago. <button type="button" class="link" id="acSair">Trocar de e-mail</button></p>
       </div>
     </section>
