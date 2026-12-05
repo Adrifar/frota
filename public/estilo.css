@@ -67,7 +67,8 @@ input{font:inherit}
 .cel.agua::after{content:'';position:absolute;width:30%;height:30%;border-radius:50%;background:#5BB8FF;opacity:.55}
 .cel.agua{background:#0c2a4d!important;color:#9fb8d6}
 .cel.agua .s,.cel.agua .zz{opacity:.45}
-.cel.acerto{background:radial-gradient(circle,#ffb03c 0,var(--fogo) 60%,#7a1408 100%)!important;border-color:#ffd27a;color:#fff}
+.cel.acerto{background:radial-gradient(circle,#5a1408 0,#1c0806 75%)!important;border:2px solid #ffb03c!important;color:#ffd27a!important;box-shadow:0 0 8px rgba(255,120,40,.55)}
+.cel.acerto::after{content:'💥';position:absolute;right:1px;bottom:0;font-size:55%;line-height:1}
 .cel.afundado{background:#3a0f12!important;border-color:var(--fogo);color:#ff9d8c}
 .cel.afundado::after{content:'✕';position:absolute;font-size:120%;color:rgba(255,92,60,.5);font-weight:800}
 .cel.navio{background:linear-gradient(180deg,#e8f1fb,#9fb6cf)!important;border-color:#fff;color:#0b1d33;box-shadow:0 0 6px rgba(255,255,255,.35);opacity:1!important}
@@ -75,7 +76,7 @@ input{font:inherit}
 
 .cel.navio.nsel{background:linear-gradient(180deg,#fff,#cfe9ff)!important;outline:3px solid var(--turq);outline-offset:-2px}
 #tabInimiga .cel.navio{background:linear-gradient(180deg,#ffd9d2,#d98b7c)!important}
-.cel.navio.atingido{background:radial-gradient(circle,#ffb03c 0,var(--fogo) 70%)!important;color:#fff}
+.cel.navio.atingido{background:radial-gradient(circle,#5a1408 0,#1c0806 75%)!important;border:2px solid #ffb03c!important;color:#ffd27a!important}
 .cel.prev-ok{outline:2px solid var(--turq);outline-offset:-2px;background:rgba(23,233,213,.35)!important}
 .cel.prev-no{outline:2px solid var(--fogo);outline-offset:-2px}
 .cel.mira{outline:3px solid var(--ouro);outline-offset:-1px;z-index:3;animation:pulsa 1s ease-in-out infinite}
@@ -107,7 +108,7 @@ input{font:inherit}
 .btn-radar:disabled{opacity:.35}
 .legenda{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
 .legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.lg-agua{background:#5BB8FF;opacity:.6;border-radius:50%!important}.lg-fogo{background:var(--fogo)}.lg-afund{background:#3a0f12;border:1px solid var(--fogo)}.lg-radar{border:2px solid var(--verde)}
+.lg-agua{background:#5BB8FF;opacity:.6;border-radius:50%!important}.lg-fogo{background:#2a0d0a;border:2px solid #ffb03c}.lg-afund{background:#3a0f12;border:1px solid var(--fogo)}.lg-radar{border:2px solid var(--verde)}
 .msg{min-height:22px;text-align:center;font-size:14px;font-weight:600;color:var(--txt)}
 .placar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pl{flex:1;max-width:260px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;font-size:12px;color:var(--sub)}
@@ -237,3 +238,16 @@ input{font:inherit}
 .ac-teste span{font-size:14px;line-height:1.45;color:#cfe3f7}
 .banner-teste{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(23,233,213,.1);border:1.5px solid rgba(23,233,213,.45);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.4}
 .banner-teste .btn{flex:none}
+
+/* painel de navios no vão da tabela (durante a batalha) */
+.painel-frota{grid-column:4 / 14;grid-row:2 / 5;align-self:stretch;margin:1px 2px;container-type:size;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:4%;row-gap:2%;padding:2% 3%;border-radius:8px;background:rgba(7,27,51,.55);border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.pf-nv{display:flex;align-items:center;gap:5%;min-width:0;cursor:pointer}
+.pf-nv .qs{display:flex;gap:1.6cqw;flex:none}
+.pf-nv .q{width:4.4cqw;height:4.4cqw;max-height:15cqh;max-width:15cqh;border-radius:1.2cqw;background:#9fb6cf;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.pf-nv .q.dn{background:#ff9f43}
+.pf-nv .q.af{background:#e8432f}
+.pf-nv .nm{font-size:min(9cqh,3.6cqw);color:#cfe3f7;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-nv.afundou .nm{color:#ff9d8c;text-decoration:line-through}
+.pf-rod{grid-column:1 / -1;font-size:min(9cqh,3.6cqw);color:var(--turq);font-weight:700;align-self:center;text-align:center}
+@container (max-width: 190px){.pf-nv .nm{display:none}}
+.tabela.mini .painel-frota{padding:1.5% 3%}

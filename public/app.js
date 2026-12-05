@@ -360,8 +360,30 @@
     montarTabela($('tabMinha'), null); $('tabMinha').classList.add('travada');
     $('areaMinha').hidden = modo === 'aula'; $('areaTimes').hidden = true; $('tJogo').classList.toggle('aula', modo === 'aula');
     $('legRadar').hidden = false; msg('');
+    ['tabInimiga', 'tabMinha'].forEach(function (id) {
+      var p = document.createElement('div'); p.className = 'painel-frota'; p.id = 'pf-' + id; $(id).appendChild(p);
+      p.onclick = function (ev) { var r = ev.target.closest('[data-nm]'); if (r) toast(r.dataset.nm); };
+    });
     atualizar();
   }
+  // painel de navios no vão da tabela: no mar inimigo só mostra os afundados (não revela qual navio foi atingido);
+  // na sua frota mostra o estrago casa a casa
+  var CURTO = { porta: 'Porta-aviões', encouracado: 'Encouraçado', submarino: 'Submarino', fragata: 'Fragata', lancha: 'Lancha', mergulhador1: 'Mergulhador', mergulhador2: 'Mergulhador' };
+  function painelFrota(id, navios, opcoes) {
+    var p = $(id); if (!p) return;
+    var html = M.FROTA.map(function (f) {
+      var n = navios ? navios.find(function (x) { return x.id === f.id; }) : null, af = opcoes.afundados.indexOf(f.id) >= 0;
+      var qs = '';
+      for (var i = 0; i < f.tam; i++) {
+        var cls = af ? 'q af' : (opcoes.danos && n && opcoes.danos[n.casas[i]] ? 'q dn' : 'q');
+        qs += '<i class="' + cls + '"></i>';
+      }
+      return '<div class="pf-nv' + (af ? ' afundou' : '') + '" data-nm="' + CURTO[f.id] + ' (' + f.tam + ' casa' + (f.tam > 1 ? 's' : '') + ')' + (af ? ': afundado' : '') + '"><span class="qs">' + qs + '</span><span class="nm">' + CURTO[f.id] + '</span></div>';
+    }).join('');
+    if (opcoes.rodape) html += '<div class="pf-rod">' + opcoes.rodape + '</div>';
+    p.innerHTML = html;
+  }
+  var TOTAL_CASAS = function () { return M.FROTA.reduce(function (s, f) { return s + f.tam; }, 0); };
   function atualizar() {
     if (modo === 'aula') return atualizarAula();
     if (!V || !$('tabInimiga')._cel) return;
@@ -370,6 +392,9 @@
     if (V.frotaOp) V.frotaOp.forEach(function (n) { n.casas.forEach(function (z) { var c = $('tabInimiga')._cel[z]; if (!V.meusTiros[z]) { c.classList.add('navio'); } }); });
     if (V.frotaOp) setMuda($('tabInimiga'), estudoAtivo());
     pintarMinha($('tabMinha'), V.meusNavios, V.tirosDele);
+    var acertosMeus = V.placar[V.eu].acertos;
+    painelFrota('pf-tabInimiga', null, { afundados: (V.afundeiCasas || []).map(function (n) { return n.id; }), rodape: '💥 ' + acertosMeus + ' acerto' + (acertosMeus === 1 ? '' : 's') + ' · ' + (TOTAL_CASAS() - acertosMeus) + ' casas em pé' });
+    painelFrota('pf-tabMinha', V.meusNavios, { afundados: V.meusAfundados || [], danos: V.tirosDele });
     var minha = V.vez === V.eu, fim = V.vencedor != null;
     var vt = $('vezTxt'); vt.className = minha ? 'minha' : 'dele';
     vt.textContent = fim ? (V.vencedor === V.eu ? 'Vitória!' : 'Derrota') : botRodando ? 'Vez do computador' : minha ? (ocupado ? 'Sua vez…' : 'Sua vez') : 'Vez de ' + V.nomes[1 - V.eu];
@@ -625,6 +650,8 @@
     if (!aula || !$('tabInimiga')._cel) return;
     var af = []; aula.frota.forEach(function (n) { if (aula.afundados.indexOf(n.id) >= 0) af = af.concat(n.casas); });
     pintarAlvo($('tabInimiga'), aula.tiros, af, aula.muda);
+    var acA = Object.keys(aula.tiros).filter(function (z) { return aula.tiros[z] === 'acerto'; }).length;
+    painelFrota('pf-tabInimiga', null, { afundados: aula.afundados, rodape: '💥 ' + acA + ' acerto' + (acA === 1 ? '' : 's') + ' · ' + (TOTAL_CASAS() - acA) + ' casas em pé' });
     if (aula.vencedor != null) { aula.frota.forEach(function (n) { n.casas.forEach(function (z) { if (!aula.tiros[z]) $('tabInimiga')._cel[z].classList.add('navio'); }); }); setMuda($('tabInimiga'), aula.muda); }
     var t = aula.times[aula.vez], fim = aula.vencedor != null;
     $('vezTxt').className = ''; $('vezTxt').style.color = fim ? '' : t.cor;
