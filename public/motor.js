@@ -30,7 +30,10 @@
     { id: 'submarino', nome: 'Submarino', tam: 3 },
     { id: 'fragata', nome: 'Fragata', tam: 3 },
     { id: 'lancha', nome: 'Lancha', tam: 2 },
+    { id: 'mergulhador1', nome: 'Mergulhador', tam: 1 },
+    { id: 'mergulhador2', nome: 'Mergulhador', tam: 1 },
   ];
+  var BONUS_RADAR = { mergulhador1: 1, mergulhador2: 1 };   // afundar um mergulhador dá +1 radar
 
   function rnd(n) { return Math.floor(Math.random() * n); }
   function emb(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -38,7 +41,10 @@
   // casas de um navio a partir de (x,y) na horizontal (h) ou vertical (v); null se cair fora da tabela
   function casas(x, y, tam, ori) {
     var r = [];
-    for (var i = 0; i < tam; i++) { var z = zEm(ori === 'h' ? x + i : x, ori === 'h' ? y : y + i); if (!z) return null; if (ori !== 'h' && POR_Z[z].f) return null; r.push(z); }
+    if (tam === 1) ori = 'h';
+    for (var i = 0; i < tam; i++) { var z = zEm(ori === 'h' ? x + i : x, ori === 'h' ? y : y + i); if (!z) return null; r.push(z); }
+    // nas séries f a vertical só vale para 2 casas: o par lantanídeo/actinídeo da mesma coluna (pares homólogos)
+    if (ori !== 'h' && r.some(function (k) { return POR_Z[k].f; }) && !(tam === 2 && POR_Z[r[0]].y === 7 && POR_Z[r[1]].y === 8)) return null;
     return r;
   }
   function podeColocar(ocupadas, zs) { return zs && zs.every(function (z) { return !ocupadas[z]; }); }
@@ -66,7 +72,8 @@
       var cs = n.casas.map(function (z) { return POR_Z[z]; });
       if (cs.some(function (c) { return !c || oc[c.z]; })) return false;
       var h = cs.every(function (c, i) { return c.y === cs[0].y && c.x === cs[0].x + i; });
-      var v = cs.every(function (c, i) { return c.x === cs[0].x && c.y === cs[0].y + i && !c.f; });
+      var v = cs.every(function (c, i) { return c.x === cs[0].x && c.y === cs[0].y + i; })
+        && (!cs.some(function (c) { return c.f; }) || (cs.length === 2 && cs[0].y === 7 && cs[1].y === 8));
       if (!h && !v) return false;
       cs.forEach(function (c) { oc[c.z] = 1; });
       return true;
@@ -111,7 +118,10 @@
       eu.tiros[z] = n ? 'acerto' : 'agua';
       if (n) {
         eu.acertos++;
-        if (n.casas.every(function (c) { return eu.tiros[c]; })) { r.afundou = n.id; r.casas = n.casas; eu.afundados.push(n.id); }
+        if (n.casas.every(function (c) { return eu.tiros[c]; })) {
+          r.afundou = n.id; r.casas = n.casas; eu.afundados.push(n.id);
+          if (BONUS_RADAR[n.id]) { eu.radar += BONUS_RADAR[n.id]; r.bonusRadar = BONUS_RADAR[n.id]; }
+        }
         if (op.navios.every(function (nv) { return nv.casas.every(function (c) { return eu.tiros[c]; }); })) est.vencedor = j;
       } else { eu.erros++; passar(est); }
       est.ultimo = r; est.log.push(r); return r;
@@ -164,7 +174,7 @@
       var c = POR_Z[z];
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
         var v = zEm(c.x + d[0], c.y + d[1]);
-        if (v && d[1] && (c.f || POR_Z[v].f)) v = 0;
+        if (v && d[1] && !!c.f !== !!POR_Z[v].f) v = 0;
         if (v && !eu.tiros[v]) {
           var peso = 1;
           // prioriza a linha de dois acertos seguidos
@@ -285,7 +295,7 @@
     };
   }
 
-  var api = { E: E, CEL: CEL, POR_Z: POR_Z, usarMapa: usarMapa, MAPA: MAPA, el: el, zEm: zEm, FROTA: FROTA, casas: casas, podeColocar: podeColocar, frotaAleatoria: frotaAleatoria, validarFrota: validarFrota,
+  var api = { E: E, CEL: CEL, POR_Z: POR_Z, usarMapa: usarMapa, MAPA: MAPA, el: el, zEm: zEm, FROTA: FROTA, BONUS_RADAR: BONUS_RADAR, casas: casas, podeColocar: podeColocar, frotaAleatoria: frotaAleatoria, validarFrota: validarFrota,
     novaPartida: novaPartida, agir: agir, radar: radar, jogadaBot: jogadaBot, pergunta: pergunta, visao: visao, alvoDe: alvoDe, emb: emb };
   if (typeof module !== 'undefined') module.exports = api; else raiz.MOTOR = api;
 })(this);

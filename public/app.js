@@ -165,14 +165,22 @@
     return '<dl class="dados">' + linhas.map(function (l) { return '<dt>' + l[0] + '</dt><dd>' + l[1] + '</dd>'; }).join('') + '</dl>' + (e.uso ? '<div class="uso">💡 ' + e.uso + '</div>' : '');
   }
   function emComum(casas) {
-    var es = casas.map(function (z) { return E[z - 1]; }), mesmoP = es.every(function (e) { return e.p === es[0].p; });
+    var es = casas.map(function (z) { return E[z - 1]; });
+    if (es.length === 1) return '<div class="comum">🤿 Mergulhador capturado no <b>' + es[0].n + '</b>: um elemento sozinho, para estudar com calma. <b>+1 uso de radar!</b></div>';
+    var cs = casas.map(function (z) { return M.POR_Z[z]; });
+    if (cs.length === 2 && cs[0].f && cs[1].f && cs[0].x === cs[1].x) {
+      var f = function (e) { return e.cfg.split(' ').pop(); };
+      return '<div class="comum">⚓ <b>' + es[0].s + '</b> e <b>' + es[1].s + '</b> são um <b>par homólogo</b> das séries f: pelo diagrama de Pauling, têm o <b>mesmo número de elétrons no subnível f</b> (' + es[0].s + ' termina em ' + f(es[0]) + ' e ' + es[1].s + ' em ' + f(es[1]) + '). O de cima é lantanídeo (6º período, 4f) e o de baixo, actinídeo (7º período, 5f).</div>';
+    }
+    var mesmoP = es.every(function (e) { return e.p === es[0].p; });
     var nomes = es.map(function (e) { return e.s; }).join(', ');
     if (mesmoP) return '<div class="comum">⚓ <b>' + nomes + '</b> estão no <b>' + es[0].p + 'º período</b>: todos têm <b>' + es[0].p + ' camada' + (es[0].p > 1 ? 's' : '') + ' eletrônica' + (es[0].p > 1 ? 's' : '') + '</b>. Da esquerda para a direita o raio atômico diminui e a eletronegatividade aumenta.</div>';
     var g = es[0].g, fam = es[0].fam || es.map(function (e) { return e.fam; }).find(Boolean);
     return '<div class="comum">⚓ <b>' + nomes + '</b> estão no <b>grupo ' + g + '</b>' + (fam ? ' (' + fam + ')' : '') + ': mesma família, ' + (g <= 2 || g >= 13 ? 'mesmo número de elétrons na camada de valência e ' : '') + 'propriedades químicas parecidas. Descendo no grupo, o raio aumenta.</div>';
   }
   var FEM = { fragata: 1, lancha: 1 };
-  function afundadoTxt(id) { return nomeNavio(id) + (FEM[id] ? ' afundada' : ' afundado'); }
+  function ehMergulhador(id) { return /^mergulhador/.test(id); }
+  function afundadoTxt(id) { return nomeNavio(id) + (ehMergulhador(id) ? ' capturado' : FEM[id] ? ' afundada' : ' afundado'); }
   function seuNavio(id) { return (FEM[id] ? 'sua ' : 'seu ') + nomeNavio(id); }
   function nomeNavio(id) { var f = M.FROTA.find(function (x) { return x.id === id; }); return f ? f.nome : 'Navio'; }
 
@@ -182,7 +190,7 @@
   function infoTiro(r, quem) {
     var e = E[r.z - 1], res;
     if (!r.acerto) res = '<div class="info-res res-agua">💧 ' + (quem ? quem + ' acertou a água' : 'Água!') + '</div>';
-    else if (r.afundou) res = '<div class="info-res res-afund">🔥 ' + nomeNavio(r.afundou) + ' afundado!</div>';
+    else if (r.afundou) res = '<div class="info-res res-afund">' + (ehMergulhador(r.afundou) ? '🤿 ' : '🔥 ') + afundadoTxt(r.afundou) + '!</div>';
     else res = '<div class="info-res res-acerto">💥 Fogo! ' + (quem ? quem + ' acertou um navio' : 'Acertou um navio') + '</div>';
     return '<div class="info-top">' + ficha(e) + '<div><div class="info-tit">' + e.n + '</div>' + res + '</div></div>' + (r.afundou ? emComum(r.casas) : '') + dadosEl(e);
   }
@@ -372,7 +380,7 @@
     $('minhaVida').textContent = vivas + '/' + total + ' casas inteiras';
     $('placar').innerHTML = V.nomes.map(function (n, i) {
       var p = V.placar[i];
-      return '<div class="pl' + (V.vez === i && !fim ? ' vez' : '') + '"><b>' + esc(n) + (i === V.eu ? ' (você)' : '') + '</b>🔥 ' + p.afundados + '/5 afundados · 💥 ' + p.acertos + ' · 💧 ' + p.erros + (estudoAtivo() ? ' · ✅ ' + p.quizOk + ' ❌ ' + p.quizErro : '') + '</div>';
+      return '<div class="pl' + (V.vez === i && !fim ? ' vez' : '') + '"><b>' + esc(n) + (i === V.eu ? ' (você)' : '') + '</b>🔥 ' + p.afundados + '/' + M.FROTA.length + ' afundados · 💥 ' + p.acertos + ' · 💧 ' + p.erros + (estudoAtivo() ? ' · ✅ ' + p.quizOk + ' ❌ ' + p.quizErro : '') + '</div>';
     }).join('');
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -466,11 +474,11 @@
     t.classList.toggle('com-frota', Object.keys(frota).length > 0 || !!navSel);
     Object.keys(frota).forEach(function (id) { frota[id].forEach(function (z) { t._cel[z].classList.add('navio'); if (id === navSel) t._cel[z].classList.add('nsel'); }); });
     $('oriTxt').textContent = ori === 'h' ? 'Horizontal' : 'Vertical';
-    $('bGirar').disabled = !navSel;
+    $('bGirar').disabled = !navSel || tamDe(navSel) === 1;
     var n = navSel && M.FROTA.find(function (x) { return x.id === navSel; });
     $('dicaFrota').innerHTML = !navSel
       ? (Object.keys(frota).length === M.FROTA.length ? 'Frota completa! Toque num navio para ajustá-lo ou em <b>Pronto</b>.' : '<b>Escolha um navio</b> acima para posicioná-lo. Sem navio escolhido, tocar num elemento abre a ficha dele.')
-      : frota[navSel] ? '<b>' + n.nome + '</b> selecionado: toque em outra casa para mudá-lo de lugar ou em <b>Girar</b> para virá-lo. Toque no nome de novo para soltar.'
+      : frota[navSel] ? '<b>' + n.nome + '</b> selecionad' + (FEM[navSel] ? 'a' : 'o') + ': toque em outra casa para mudar de lugar' + (n.tam > 1 ? ' ou no botão de girar para virar' : '') + '. Toque no nome de novo para soltar.'
       : 'Toque na tabela para colocar o <b>' + n.nome + '</b> (' + n.tam + ' casas, ' + (ori === 'h' ? 'horizontal: mesmo período' : 'vertical: mesmo grupo') + ').';
     $('bPronto').disabled = Object.keys(frota).length !== M.FROTA.length;
   }
@@ -621,7 +629,7 @@
     var t = aula.times[aula.vez], fim = aula.vencedor != null;
     $('vezTxt').className = ''; $('vezTxt').style.color = fim ? '' : t.cor;
     $('vezTxt').textContent = fim ? 'Fim da batalha' : 'Vez: ' + t.nome;
-    $('rotInimigo').textContent = 'Frota do computador · ' + aula.afundados.length + '/5 afundados';
+    $('rotInimigo').textContent = 'Frota do computador · ' + aula.afundados.length + '/' + M.FROTA.length + ' afundados';
     $('radarN').textContent = t.radar; $('bRadar').disabled = t.radar <= 0 || fim;
     $('tabInimiga').classList.toggle('travada', fim);
     $('placar').innerHTML = aula.times.map(function (x, i) {
@@ -640,7 +648,7 @@
     aula.tiros[j.z] = n ? 'acerto' : 'agua';
     if (n) {
       t.acertos++; t.pts += 10;
-      if (n.casas.every(function (z) { return aula.tiros[z]; })) { r.afundou = n.id; r.casas = n.casas; aula.afundados.push(n.id); t.pts += 20; }
+      if (n.casas.every(function (z) { return aula.tiros[z]; })) { r.afundou = n.id; r.casas = n.casas; aula.afundados.push(n.id); t.pts += 20; if (M.BONUS_RADAR[n.id]) t.radar += M.BONUS_RADAR[n.id]; }
     } else t.erros++;
     atualizar(); await animarTiro($('tabInimiga'), r);
     await mostrarInfo(infoTiro(r, t.nome));
